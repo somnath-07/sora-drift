@@ -1,0 +1,71 @@
+// Cloth. Every garment is a net of a few hundred points that hang on the body, on each other and on nothing else: gravity pulls them, the wind presses,
+// sucks and drags on each of them as it would on real cloth, and the body underneath gets in their way. The picture on screen follows the net.
+//  - each point is tied to the spot of the body it lies on, tightly at a seam or a waistband, hardly at all at an open hem
+//  - threads do not stretch, but they buckle: that is where folds come from
+//  - the wind: pressure in front, suction at the sides, a calm lee behind. Cloth that hangs free on both sides is dragged along like a flag
+import { THREE, clamp, mix, sst, sin, cos, abs, max, min, exp } from './common.js';
+
+const F = (a, k) => Float32Array.from(a, x => x * k), sqrt = Math.sqrt, tanh = Math.tanh;
+export class Fabric {
+  // sim: what the garment's file says about its net. o.grip: how much tighter than usual it is held (worn under something else)
+  constructor(sim, o = {}) {
+    const n = this.n = sim.d.length, grip = o.grip || 1, r = this.r = F(sim.p, 1e-4), d = this.d = F(sim.d, 1e-4 / grip), w = this.w = new Float32Array(n * 4); this.b = Uint8Array.from(sim.b); this.k = F(sim.k, 1e-4); this.t = Uint16Array.from(sim.t); this.loose = sim.loose || 0; this.open = !!sim.free; this.skirt = !!o.skirt; this.over_ = !!o.over;
+    for (let i = 0; i < n * 4; i += 4) { const s = sim.w[i] + sim.w[i + 1] + sim.w[i + 2] + sim.w[i + 3] || 1; for (let c = 0; c < 4; c++) w[i + c] = sim.w[i + c] / s; }
+    // how it faces, before anybody moves. a cord faces away from the body
+    const N0 = this.N0 = new Float32Array(n * 3); this.normals(r, N0); for (let i = 0; i < n; i++) { const j = i * 3; if (abs(N0[j]) + abs(N0[j + 1]) + abs(N0[j + 2]) < .5) { const l = Math.hypot(r[j], r[j + 2]) || 1; N0[j] = r[j] / l; N0[j + 1] = 0; N0[j + 2] = r[j + 2] / l; } }
+    // worn under something else it lies closer to the skin
+    if (o.press) for (let i = 0; i < n; i++) { const e = max(0, this.k[i] - .006) * o.press; this.k[i] -= e; for (let c = 0; c < 3; c++) r[i * 3 + c] -= N0[i * 3 + c] * e; this.k0 = true; }
+    const L = sim.l, m = this.m = L.length / 3; this.la = new Uint16Array(m); this.lb = new Uint16Array(m); this.l0 = new Float32Array(m); this.lk = new Uint8Array(m); this.wa = new Float32Array(m); this.wb = new Float32Array(m); const heft = i => d[i] < .0025 ? 0 : d[i] / (d[i] + .022);
+    for (let i = 0; i < m; i++) { const a = L[i * 3], b = L[i * 3 + 1], p = heft(a), q = heft(b), s = p + q || 1; this.la[i] = a; this.lb[i] = b; this.lk[i] = L[i * 3 + 2]; this.wa[i] = p / s; this.wb[i] = q / s; this.l0[i] = Math.hypot(r[a * 3] - r[b * 3], r[a * 3 + 1] - r[b * 3 + 1], r[a * 3 + 2] - r[b * 3 + 2]); }
+    this.tie = new Float32Array(n); this.flag = new Float32Array(n); this.in_ = new Float32Array(n); for (let i = 0; i < n; i++) { const cord = i >= n - this.loose; this.tie[i] = d[i] < .0025 ? 1e9 : cord ? .6 / Math.pow(d[i], 1.35) : (this.skirt ? 5.5 : 8.5) / Math.pow(d[i], 1.35); this.flag[i] = cord ? 1 : this.open ? sst(.05, .17, d[i]) : 0; this.in_[i] = max(0, this.k[i] - (o.gap ?? .007)); }
+    this.x = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.T = new Float32Array(n * 3); this.T0 = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.G = new Float32Array(n * 3); this.X0 = new Float32Array(n * 3); this.M = new Float32Array(n * 3).fill(0); this.sq = new Float32Array(n); this.fresh = true;
+    this.pix = new Float32Array(n * 8); const t = this.tex = new THREE.DataTexture(this.pix, n, 2, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+  }
+  normals(P, O) {
+    const t = this.t; O.fill(0); for (let i = 0; i < t.length; i += 3) { const a = t[i] * 3, b = t[i + 1] * 3, c = t[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; O[a] += x; O[a + 1] += y; O[a + 2] += z; O[b] += x; O[b + 1] += y; O[b + 2] += z; O[c] += x; O[c + 1] += y; O[c + 2] += z; }
+    for (let i = 0; i < O.length; i += 3) { const l = sqrt(O[i] * O[i] + O[i + 1] * O[i + 1] + O[i + 2] * O[i + 2]); if (l > 1e-12) { O[i] /= l; O[i + 1] /= l; O[i + 2] /= l; } }
+  }
+  // where every point would be if the cloth were painted on
+  pose(B, o) {
+    const { n, r, b, w, T, N, N0, G } = this; for (let i = 0; i < n; i++) { const j = i * 3, k = i * 4, X = r[j], Y = r[j + 1], Z = r[j + 2], nx = N0[j], ny = N0[j + 1], nz = N0[j + 2]; let x = 0, y = 0, z = 0, a = 0, p = 0, q = 0, gx = 0, gy = 0, gz = 0; for (let c = 0; c < 4; c++) { const f = w[k + c]; if (f < .004) continue; const e = B[b[k + c]].elements; x += f * (e[0] * X + e[4] * Y + e[8] * Z + e[12]); y += f * (e[1] * X + e[5] * Y + e[9] * Z + e[13]); z += f * (e[2] * X + e[6] * Y + e[10] * Z + e[14]); a += f * (e[0] * nx + e[4] * ny + e[8] * nz); p += f * (e[1] * nx + e[5] * ny + e[9] * nz); q += f * (e[2] * nx + e[6] * ny + e[10] * nz); gx += f * e[4]; gy += f * e[5]; gz += f * e[6]; }
+      T[j] = x - o.x; T[j + 1] = y - o.y; T[j + 2] = z - o.z; const l = sqrt(a * a + p * p + q * q) || 1; N[j] = a / l; N[j + 1] = p / l; N[j + 2] = q / l; G[j] = gx * 9.8; G[j + 1] = gy * 9.8 - 9.8; G[j + 2] = gz * 9.8; }   // it was cut to hang well on somebody who stands: only what differs from that pulls on it
+  }
+  // e: po where the hips are, air (unit) and blow (m/s) the wind she feels, acc how her hips are thrown about, ph the clock of the gusts, side, caps what is in the way, floor
+  step(dt, e, B) {
+    const { n, m, r, d, T, T0, N, G, x, v, X0, tie, flag, la, lb, l0, lk, wa, wb, sq, in_, over_ } = this; T0.set(T); this.pose(B, e.po); if (this.fresh) { x.set(T); T0.set(T); v.fill(0); this.fresh = false; this.normals(x, this.M); }
+    const steps = clamp(Math.ceil(dt * e.rate), 1, 12), h = dt / steps, { air, side, acc } = e, U = e.blow, q = 46 * (1 - exp(-U * U / 190)), Qf = (this.skirt ? 21 : 30) * (1 - exp(-U * U / 150)), M = this.M, loose0 = n - this.loose, ax = -acc.x * .85, ay = -acc.y * .85, az = -acc.z * .85, inv = 1 / max(dt, 1e-4), calmR = 1.1 + U * .16;
+    for (let s = 1; s <= steps; s++) {
+      const f = s / steps, ph = e.ph - (1 - f) * dt * e.beat; X0.set(x);
+      for (let i = 0; i < n; i++) {
+        const j = i * 3, tx = T0[j] + (T[j] - T0[j]) * f, ty = T0[j + 1] + (T[j + 1] - T0[j + 1]) * f, tz = T0[j + 2] + (T[j + 2] - T0[j + 2]) * f, K = tie[i]; if (K > 1e8) { x[j] = tx; x[j + 1] = ty; x[j + 2] = tz; v[j] = v[j + 1] = v[j + 2] = 0; continue; }
+        let nx = M[j], ny = M[j + 1], nz = M[j + 2]; if (i >= loose0) { nx = N[j]; ny = N[j + 1]; nz = N[j + 2]; } const c = -(nx * air.x + ny * air.y + nz * air.z), X = x[j], Y = x[j + 1], Z = x[j + 2], down = X * air.x + Y * air.y + Z * air.z, over = X * side.x + Z * side.z, fl = flag[i];
+        // eddies ride along the cloth with the wind
+        const w1 = sin(ph - down * 13 + over * 4 + Y * 5), w2 = sin(ph * 2.3 - down * 23 - over * 9 + Y * 11 + 1.7), gust = .62 * w1 + .38 * w2;
+        // cloth over a body: what presses from outside against what stands inside. cp runs from +1 where the wind hits to -1 at the flanks and -.4 behind
+        const cp = c > 0 ? 2 * c * c - 1 : -1 + .58 * c * c, p = q * ((-.18 - cp) * (1 + .38 * gust) + .16 * gust) * (1 - fl), g = c * (Qf * 1.25 * (1 + .30 * gust)) * fl + Qf * .34 * gust * fl * (1 - abs(c));
+        const dr = (q * .055 + Qf * .34 * fl) * (1 + .25 * w1), damp = exp(-(calmR * (.55 + .45 * fl) + .42 * sqrt(K)) * h), bx = (T[j] - T0[j]) * inv, by = (T[j + 1] - T0[j + 1]) * inv, bz = (T[j + 2] - T0[j + 2]) * inv;
+        let vx = v[j] + (nx * (p - g) + air.x * dr + G[j] + ax) * h, vy = v[j + 1] + (ny * (p - g) + air.y * dr + G[j + 1] + ay) * h, vz = v[j + 2] + (nz * (p - g) + air.z * dr + G[j + 2] + az) * h; vx = bx + (vx - bx) * damp; vy = by + (vy - by) * damp; vz = bz + (vz - bz) * damp;
+        const a = K * h * h, u = a / (1 + a); let px = X + vx * h, py = Y + vy * h, pz = Z + vz * h; x[j] = px + (tx - px) * u; x[j + 1] = py + (ty - py) * u; x[j + 2] = pz + (tz - pz) * u;
+      }
+      if (s === steps) sq.fill(0);
+      // the threads, from the seams outwards
+      for (let i = 0; i < m; i++) { const a = la[i] * 3, b = lb[i] * 3, dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], l = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, L = l0[i], K = lk[i]; let g; if (K === 0) { if (s === steps) { const z = 1 - l / L; sq[la[i]] += z; sq[lb[i]] += z; } g = l > L * 1.015 ? (l - L * 1.015) / l * .95 : l < L * .90 ? (l - L * .90) / l * .22 : 0; } else if (K === 1) g = l > L * 1.05 ? (l - L * 1.05) / l * .5 : l < L * .82 ? (l - L * .82) / l * .15 : 0; else g = l < L * .93 ? (l - L * .93) / l * .10 : 0; if (!g) continue; const p = g * wa[i], q_ = g * wb[i]; x[a] += dx * p; x[a + 1] += dy * p; x[a + 2] += dz * p; x[b] -= dx * q_; x[b + 1] -= dy * q_; x[b + 2] -= dz * q_; }
+      for (let i = 0; i < n; i++) { if (tie[i] > 1e8) continue; const j = i * 3, tx = T0[j] + (T[j] - T0[j]) * f, ty = T0[j + 1] + (T[j + 1] - T0[j + 1]) * f, tz = T0[j + 2] + (T[j + 2] - T0[j + 2]) * f; let dx = x[j] - tx, dy = x[j + 1] - ty, dz = x[j + 2] - tz; const D = d[i], l = sqrt(dx * dx + dy * dy + dz * dz);
+        // it cannot leave its place farther than its length allows
+        if (l > D * .6) { const g = (D * .6 + D * .4 * tanh((l - D * .6) / (D * .4))) / l; dx *= g; dy *= g; dz *= g; } if (this.skirt && dy > D * .32) dy = D * .32 + (dy - D * .32) * .5;
+        // nor go into the body it lies on
+        if (flag[i] < .999) { const nx = N[j], ny = N[j + 1], nz = N[j + 2], t = dx * nx + dy * ny + dz * nz, lo = -in_[i] - (this.skirt ? .01 : over_ ? .002 : .05) * flag[i]; if (t < lo) { const g = lo - t; dx += nx * g; dy += ny * g; dz += nz * g; } } x[j] = tx + dx; x[j + 1] = ty + dy; x[j + 2] = tz + dz; }
+      // a skirt lies over the thighs: where a leg has come through, or is about to, the cloth is lifted over it the way it faces, never pushed down behind it
+      if (this.skirt) for (const C of e.caps) { if (!C.leg) continue; const { a, ux, uy, uz, uu, R, R2 } = C; for (let i = 0; i < n; i++) { if (d[i] < .03) continue; const j = i * 3, nx = N[j], ny = N[j + 1], nz = N[j + 2], qx = x[j] - a.x, qy = x[j + 1] - a.y, qz = x[j + 2] - a.z, t0 = (qx * ux + qy * uy + qz * uz) / uu, tn = (nx * ux + ny * uy + nz * uz) / uu, wx = qx - ux * t0, wy = qy - uy * t0, wz = qz - uz * t0, mx = nx - ux * tn, my = ny - uy * tn, mz = nz - uz * tn, A = mx * mx + my * my + mz * mz; if (A < .12) continue; const b_ = wx * mx + wy * my + wz * mz, rr = R + (R2 - R) * clamp(t0 - b_ / A * tn, 0, 1) + .010, q2 = b_ * b_ - A * (wx * wx + wy * wy + wz * wz - rr * rr); if (q2 <= 0) continue; const z = sqrt(q2), g1 = (-b_ - z) / A, g2 = (-b_ + z) / A, t2 = t0 + g2 * tn; if (g2 <= 0 || g1 > .10 || g2 > .30 || t2 < -.40 || t2 > 1.04) continue; const g = g2 * .7; x[j] += nx * g; x[j + 1] += ny * g; x[j + 2] += nz * g; } }
+      // legs and trunk in the way of what flies free
+      if (this.open || this.loose) for (const C of e.caps) { const { a, ux, uy, uz, uu, R, R2 } = C; for (let i = this.open ? 0 : loose0; i < n; i++) { if (d[i] < .03) continue; const j = i * 3, qx = x[j] - a.x, qy = x[j + 1] - a.y, qz = x[j + 2] - a.z, t = clamp((qx * ux + qy * uy + qz * uz) / uu, 0, 1), dx = qx - ux * t, dy = qy - uy * t, dz = qz - uz * t, l2 = dx * dx + dy * dy + dz * dz, rr = R + (R2 - R) * t; if (l2 < rr * rr) { const l = sqrt(l2) || 1e-5, g = (rr - l) / l * .8; x[j] += dx * g; x[j + 1] += dy * g; x[j + 2] += dz * g; } } }
+      if (e.floor) { const g = e.floor, D = g.x * e.po.x + g.y * e.po.y + g.z * e.po.z + g.w - .006; for (let j = 0; j < n * 3; j += 3) { const y = x[j] * g.x + x[j + 1] * g.y + x[j + 2] * g.z + D; if (y < 0) { x[j] -= g.x * y; x[j + 1] -= g.y * y; x[j + 2] -= g.z * y; } } }
+      const ih = 1 / h; for (let j = 0; j < n * 3; j++) { const u = (x[j] - X0[j]) * ih; v[j] = u > 12 ? 12 : u < -12 ? -12 : u; }
+    }
+    this.normals(x, M); this.show();
+  }
+  show() { const { n, x, T, M, N, N0, pix, sq, loose } = this, a = n * 4; for (let i = 0; i < n; i++) { const j = i * 3, k = i * 4, c = i >= n - loose; pix[k] = x[j] - T[j]; pix[k + 1] = x[j + 1] - T[j + 1]; pix[k + 2] = x[j + 2] - T[j + 2]; pix[k + 3] += (clamp(sq[i] * .9, 0, 1) - pix[k + 3]) * .35; pix[a + k] = c ? 0 : M[j] - N[j]; pix[a + k + 1] = c ? 0 : M[j + 1] - N[j + 1]; pix[a + k + 2] = c ? 0 : M[j + 2] - N[j + 2]; } this.tex.needsUpdate = true; }
+  free() { this.tex.dispose(); }
+}
+// a limb in the way: from a to b, thick at one end, thinner at the other. all seen from the hips
+export const cap = (a, b, R, R2 = R, leg = false) => { const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z; return { a, ux, uy, uz, uu: ux * ux + uy * uy + uz * uz, R, R2, leg }; };

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sora Drift</title>
+<meta name="description" content="An anime skateboarding game in your browser. Three skaters to dress, four roads to ride: carve, slide and kickflip under a painted sky, or fly above the clouds on a board that glows. Race a rival or ride until you fall.">
+<meta property="og:type" content="website"><meta property="og:title" content="Sora Drift"><meta property="og:description" content="An anime skateboarding game in your browser. Three skaters to dress, four roads to ride: carve, slide and kickflip under a painted sky, or fly above the clouds on a board that glows. Race a rival or ride until you fall."><meta property="og:url" content="https://somnath-07.github.io/sora-drift/"><meta property="og:image" content="https://somnath-07.github.io/sora-drift/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A skater with blue hair doing a kickflip above a wet road that mirrors the clouds"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1467cf"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="power.css">
+</head>
+<body class="title">
+<canvas id="c"></canvas>
+<div id="el" class="rim"></div><div id="er" class="rim"></div>
+
+<div id="clock" class="hud"><b id="time">0:00.0</b><span id="gap"></span></div>
+<svg id="map" class="hud" viewBox="0 0 120 188" aria-hidden="true"><polyline class="o"/><polyline class="i"/><circle id="mf" r="4.5"/><circle id="mr" r="9"/><circle id="me" r="5"/></svg>
+<div id="run" class="hud"><div><b id="sc">0</b><i id="sm"></i></div><span id="sd">0 m</span><span id="sb"></span></div>
+<div id="speed" class="hud"><b id="kmh">0</b><span>km/h</span></div>
+<div id="points" class="hud"><i id="mult"></i><b id="pts">0</b></div>
+<div id="pop" class="hud off"><b></b><span></span></div>
+<div id="tip" class="hud off"><kbd>←</kbd><kbd>→</kbd> steer <kbd>↑</kbd> speed up <kbd>Space</kbd> slide in corners <kbd>J</kbd> jump<span class="sky">, hold to fly <kbd>E</kbd> surge</span></div>
+<button id="pz" class="hud" type="button" aria-label="Pause"></button>
+
+<main id="title">
+  <header><p lang="ja">空ドリフト</p><h1>Sora Drift</h1><p class="say">Skate the sky down. Stay between the lines.</p></header>
+  <section><div id="modes" role="group" aria-label="Choose a mode"><button data-m="race" type="button"><b id="mrace">Race Ren</b><span>Be first to the finish line</span></button><button data-m="endless" type="button"><b>Endless</b><span>Ride until you fall</span></button></div>
+  <div id="roads" role="group" aria-label="Choose a road"></div>
+  <div class="row"><button id="ride" class="main" type="button">Ride</button><button id="shopb" type="button">Skater &amp; board</button><p class="keys"><kbd>←</kbd><kbd>→</kbd> steer <kbd>↑</kbd> speed up <kbd>Space</kbd> slide in corners <kbd>J</kbd> jump<span class="sky">, hold to fly <kbd>E</kbd> surge</span> <kbd>Esc</kbd> pause</p><button id="snd" class="plain" type="button">Sound on</button></div></section>
+</main>
+<section id="shop" aria-label="Skater and board"></section>
+
+<div id="crash" class="sheet off"><b id="cw"></b><p id="cy"></p><p id="cs" class="dim"></p><div id="cr" class="sums"><div><b id="rp"></b><span id="rpn"></span></div><div><b id="rd"></b><span>ridden</span></div><div><b id="rt"></b><span id="rtn"></span></div><div><b id="rb"></b><span id="rbn"></span></div></div><div class="row"><button id="retry" class="main" type="button">Ride again</button><button class="menu plain" type="button">Menu</button></div></div>
+<div id="end" class="sheet off"><b id="ew"></b><div class="sums"><div><b id="et"></b><span id="etn"></span></div><div><b id="ep"></b><span id="epn"></span></div><div><b id="en"></b><span id="enn"></span></div></div><div class="row"><button id="again" class="main" type="button">Ride again</button><button class="menu plain" type="button">Menu</button></div></div>
+<div id="hold" class="off"><b>Paused</b><div class="row"><button id="go" class="main" type="button">Keep riding</button><button id="over" class="plain" type="button">Start again</button><button class="menu plain" type="button">Menu</button></div><p class="keys"><kbd>Esc</kbd> pause <kbd>R</kbd> start again <kbd>N</kbd> menu <kbd>M</kbd> sound</p><p class="made">Skaters made with MakeHuman, vehicles from Mint (mint.gg), all released as CC0. 3D drawing by three.js (MIT)</p></div>
+
+<div id="pads"><div><button data-k="l" type="button" aria-label="Steer left">←</button><button data-k="r" type="button" aria-label="Steer right">→</button></div><div><button data-k="s" type="button">Slide</button><button data-k="t" type="button">Speed</button><button data-k="j" type="button" class="big">Jump</button></div></div>
+<p id="say" role="status"></p>
+<div id="load"><p lang="ja">空ドリフト</p><div><i id="bar"></i></div><span id="loadt">Mixing the paint</span></div>
+<script type="module">const t=document.getElementById('loadt'),sorry=()=>{let g=null;try{g=document.createElement('canvas').getContext('webgl2')}catch(_){}t.textContent=g?'Part of the game did not arrive. Please load the page again.':'The game could not start. It needs a browser with WebGL 2: try the newest Chrome, Safari, Firefox or Edge.'},w=setTimeout(sorry,25000);import('./js/main.js').then(()=>clearTimeout(w)).catch(e=>{clearTimeout(w);console.error(e);sorry()})</script>
+</body>
+</html>

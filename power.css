@@ -1,0 +1,28 @@
+/* the ring of light on the sky road, and the four cards of the opening screen */
+#power,#touch *,button{-webkit-tap-highlight-color:transparent}
+#power{display:none;right:var(--right);bottom:calc(max(20px,3vh) + clamp(30px,5vh,56px)*1.3 + 18px);width:clamp(84px,12.5vh,124px);aspect-ratio:1;padding:0;border-radius:50%;cursor:pointer}
+body[data-sky] #power{display:block}
+#power svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 0 #7dff5c00);transition:filter .3s}
+#power circle{fill:none}#power .o{stroke:var(--ink);stroke-width:17;fill:#14235a80}#power .b{stroke:#fffdf640;stroke-width:9}#power .f{stroke:#8dff6a;stroke-width:9;stroke-linecap:butt;stroke-dasharray:100 100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:50% 50%}
+#power path{fill:#fffdf6;opacity:.55;transition:opacity .2s,fill .2s}
+#power kbd{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);margin:0;opacity:0;transition:opacity .2s}
+#power.full svg,#power.blaze svg{filter:drop-shadow(0 0 12px #7dff5c)}#power.full path,#power.blaze path{opacity:1;fill:#d9ff9c}#power.full kbd{opacity:1}#power.full{animation:ready 1s ease-in-out infinite}#power.blaze .f{stroke:#e8ffb8}
+@keyframes ready{50%{transform:scale(1.07)}}
+.held #power{opacity:.4}
+@media (pointer:coarse){#power{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + var(--safe) + 104px);width:84px}#power kbd{display:none}}
+@media (pointer:coarse) and (max-width:480px){#power{width:18.5vw;bottom:calc(16px + var(--safe) + 18.5vw + 18px);right:10px}}
+@media (max-height:480px){#power{width:72px;bottom:calc(10px + var(--safe) + 92px)}}
+@media (prefers-reduced-motion:reduce){#power.full{animation:none}}
+/* four roads: one row where there is room, two by two on a phone held upright */
+#roads{max-width:min(960px,60vw)}
+@media (max-width:1240px) and (min-width:701px){#roads{gap:10px}#roads button{padding:12px 12px 11px}#roads i{font-size:clamp(17px,2.25vw,28px);white-space:nowrap}#roads b{font-size:15px}#roads span{font-size:13px}}
+@media (max-aspect-ratio:11/10){#roads{max-width:none}}
+@media (max-width:700px) and (min-height:481px){#roads{display:grid;grid-template-columns:1fr 1fr;gap:8px}#roads button{padding:9px 12px 8px}#roads i{font-size:min(5.6vw,25px)}}
+@media (max-height:480px) and (min-width:560px){#roads{max-width:64vw;gap:8px}#roads button{padding:8px 10px}#roads i{font-size:clamp(14px,2.35vw,21px);white-space:nowrap}#roads b{font-size:13px;white-space:nowrap}}
+
+/* the two powers, named in the row of keys on the sky road only */
+.sky{display:none}body[data-sky] .sky{display:inline}#tip .sky{-webkit-text-stroke:0;font-weight:inherit}
+
+/* in the air she fills the upper half: words stand below her. on a phone held upright they do so all along the sky road */
+body[data-fly] #pop{top:auto;bottom:15vh}
+@media (max-aspect-ratio:11/10){body[data-sky] #pop{top:64vh;bottom:auto}}
