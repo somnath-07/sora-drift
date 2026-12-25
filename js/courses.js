@@ -23,6 +23,22 @@ export const COURSES = [
     grass: ['#1f4a4c', '#2f6e4c', '#5f9a4a', '#a9c46a'], asphalt: ['#5f6d88', '#7e8ba2', '#9ba7b6'], water: '#1d55a0', line: '#ffc23a',
     sky: ['#0d2f86', '#1c57bd', '#4f98e2', '#c8e8f8'], cloud: ['#ffffff', '#e9f1fb', '#b4cbea', '#7ea6da', '#5a88cb'], fleck: '#dfeefb', cirrus: '#a9d3f5',
     hills: ['#86aede', '#5583bd', '#35689a', '#2f6a5c'], sea: ['#2377c4', '#f2fdff'], turq: '#4fd0c8', town: 1, woods: ['#1d5a78', '#2f8060', '#7fbf62'], mist: '#86b8ea', high: .66, open: 1, flecks: .35, stars: .15, glow: ['#ffffff', 0], cloudBase: 2, cloudLight: .33, hz: 8.5, land: [[-1.1, -2.4, -13, -16], [3.2, 2.6, 9, 9.5]] },
+  // the night road above the city, after the picture the look of the game was measured against: lamps take turns to light her, and the wheels glow
+  { id: 'yozora', name: 'Aurora drive', jp: '極光', say: 'Street lamps above a city of lights', seed: 88, lay: 21, gap: 80, wet: .50, sunAz: 20, sunEl: 60, par: 86, wild: { tight: 56, link: 3 }, dark: 1, lamps: 1, homes: 0, duskAz: 8, umbra: [.030, .050, .120],
+    turns: [[150, 0, .06], [100, -150, .065], [80, 130, .065], [60, 0, .07], [90, -80, .07], [80, 95, .07], [110, 0, .075], [80, -64, .07], [50, 0, .07], [90, 72, .07], [90, -120, .065], [120, 0, .075], [80, 60, .065], [70, -70, .065], [60, 90, .07], [100, 0, .075], [90, -58, .065], [40, 0, .065], [80, 66, .065], [110, -140, .07], [120, 0, .06]],
+    props: { bush: 1.1, tree: .8, pine: .05, sakura: 0, city: 1, flowers: 0 },
+    haze: '#34599c', hazeK: 1 / 420, shade: '#2b52a8', light: '#ffae62',
+    grass: ['#0c1420', '#1c2c3c', '#6a3a5a', '#8a5a7a'], asphalt: ['#3a4058', '#4a5270', '#5a6484'], water: '#0c1f48', line: '#ffb347',
+    sky: ['#0a1a52', '#15408c', '#2c74b4', '#7fa8c8'], cloud: ['#8fb0dc', '#6a8cc4', '#4668a8', '#2c4a88', '#1c3468'], fleck: '#6a8cc4', cirrus: '#3a6ab0',
+    hills: ['#2c4a88', '#22386c', '#182a54', '#101e40'], sea: ['#12306a', '#8fd0e8'], turq: '#1f6a8c', town: 1, woods: ['#101e40', '#182a54', '#22386c'], mist: '#2c5a98', high: .6, stars: 1, glow: ['#ff9d6e', 0], cloudBase: 2, hz: 5, land: [[-.2, -1.2, -5, -7.4], [2.2, 2, 4, 4.2]] },
+  // a mountain village on the morning after the first snow
+  { id: 'yukiakari', name: 'First snow', jp: '初雪', say: 'A quiet village under fresh snow', seed: 52, lay: 12, gap: 80, wet: .42, sunAz: 40, sunEl: 15, par: 88, wild: { tight: 58, link: 2.8 }, snow: 1, lit: .85, homes: 1.25,
+    turns: [[140, 0, .055], [90, 140, .06], [80, -110, .06], [100, 0, .07], [80, 85, .065], [60, 0, .065], [90, -72, .065], [80, 100, .065], [110, 0, .07], [80, -62, .065], [70, 74, .065], [50, 0, .065], [100, -95, .065], [130, 0, .07], [80, 60, .06], [60, 0, .065], [90, -66, .065], [90, 120, .065], [80, -88, .065], [110, 0, .055]],
+    props: { bush: .45, tree: .10, pine: 1.25, sakura: 0, city: 0, flowers: 0 },
+    haze: '#c3d0ec', hazeK: 1 / 430, shade: '#5673bd', light: '#ffe0c0',
+    grass: ['#8fa6cf', '#c6d3ea', '#e6edf8', '#ffffff'], asphalt: ['#66708a', '#8791a8', '#a9b2c6'], water: '#28497c', line: '#ff9d2a',
+    sky: ['#3a6cba', '#76a3dd', '#bccdf0', '#ffd9c2'], cloud: ['#fff3ea', '#f8dcd8', '#c8cde9', '#97acd8', '#7893cb'], fleck: '#ffdccb', cirrus: '#ffd6c8',
+    hills: ['#eef3fc', '#bccbe8', '#8ea6d2', '#6680b6'], sea: ['#5c8cc8', '#f6fbff'], turq: '#8cc0dc', town: .8, woods: ['#4f6a9e', '#b3c3e2', '#f4f7fd'], mist: '#cdd8f0', high: .58, open: .5, flecks: .6, stars: .1, glow: ['#ffe2bc', .4], cloudBase: 2.4, cloudLight: .31, hz: 6, land: [[-1.2, -2.9, -8.2, -12.4], [2.6, 2.4, 7.2, 8.4]] },
   // the road in the sky, with powers: built by places.js out of other classes than the three above
   { id: 'kumo', kind: 'sky', name: 'Sky circuit', jp: '雲上回廊', say: 'Superpowers above the clouds', seed: 63, lay: 118, gap: 74, wet: 0, sunAz: 7, sunEl: 25, par: 96, wild: { tight: 66, link: 2.4 },
     turns: [[140, 0, .055], [110, -210, .10], [60, 0, .15], [90, 170, .015], [70, 0, -.02], [100, -120, .13], [50, 0, .15], [110, 130, .03], [90, 0, -.02], [90, -85, .11], [60, 0, .15], [90, 75, .05], [80, 0, -.01], [100, -150, .14], [110, 110, .09], [90, 0, .0], [80, -70, .11], [70, 0, .15], [90, 90, .03], [80, 0, -.02], [120, -180, .13], [60, 0, .14], [130, 0, .03]],

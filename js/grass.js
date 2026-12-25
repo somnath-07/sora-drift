@@ -19,6 +19,7 @@ void main(){float t=position.y,rnd=aAt.w,c=cos(rnd*6.283),s=sin(rnd*6.283),H=aHo
  float wide=(.0052+.0042*aSide.w)*uThick*(.75+.45*H)*(1.+d*.085);w.xz+=fc*wide*(1.-.15*t);
  // colour of a blade: dark at the foot, light at the tip, some of them dry
  float sd=fract(aSide.w*7.3+rnd*3.1),pat=vn(root.xz*.31+3.);vec3 a=mix(uG[0],uG[1],smoothstep(-.1,.32,t));a=mix(a,uG[2],smoothstep(.22,.95,t*.8+.45*(sd-.5)+.55*(pat-.5)+.18));a=mix(a,uG[3],step(.86-.35*aHow.w,sd)*smoothstep(.2,.8,t)*.85);
+ a=mix(a,SNOW,uSnow*smoothstep(.30,.95,t+.4*(sd-.5))*.75);
  vec3 v=normalize(cameraPosition-w),fn=normalize(vec3(-fc.y,.35,fc.x));if(dot(fn,v)<0.)fn=-fn;vec3 n=normalize(vec3(0.,1.,0.)*1.1+fn*.7);
  float sh=uSunK.x>.5?dapple(w+vec3(0.,.04,0.)):1.,ao=mix(.30,1.,smoothstep(-.1,.7,t));vec3 x=a*(uKey*max(dot(n,uSun)*.85+.15,0.)*sh*mix(.35,1.,ao)+dome(n)*ao);
  x+=a*vec3(1.3,1.15,.4)*uKey*sh*t*(pow(max(dot(-v,uSun),0.),3.)*.7+.14*max(-dot(fn,uSun),0.));x+=uKey*spark(n,v,.5)*sh*.10*t;
@@ -26,9 +27,9 @@ void main(){float t=position.y,rnd=aAt.w,c=cos(rnd*6.283),s=sin(rnd*6.283),H=aHo
  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 export const grassMat = (C, lite) => { const L = h => { const c = hex(h); return new THREE.Color(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); }; return mat({ vertexShader: V, fragmentShader: 'precision mediump float;varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}', uniforms: { uG: { value: GROUND[C.id].grass.map(L) }, uThick: { value: lite ? 1.9 : 1 } } }); };
 // how much grows on a hundred metres
-export const LUSH = { ameagari: { tall: .16, dry: .25 }, hanagumo: { tall: .10, dry: .2 }, shiosai: { tall: .26, dry: .7 } };
+export const LUSH = { ameagari: { tall: .16, dry: .25 }, hanagumo: { tall: .10, dry: .2 }, shiosai: { tall: .26, dry: .7 }, yozora: { tall: .12, dry: .15 }, yukiakari: { tall: .5, dry: .9, n: .16 } };
 export function* sow(path, C, s0, len, r, lite) {
-  const n = lite ? 1700 : 8200, L = LUSH[C.id], a = new Float32Array(n * 4), b = new Float32Array(n * 4), o = {}, q = {}, w = {}, drain = GROUND[C.id].drain, e0 = drain ? .34 : -.30;
+  const L = LUSH[C.id], n = Math.round((lite ? 1700 : 8200) * (L.n || 1)), a = new Float32Array(n * 4), b = new Float32Array(n * 4), o = {}, q = {}, w = {}, drain = GROUND[C.id].drain, e0 = drain ? .34 : -.30;
   for (let i = 0; i < n; i++) {
     const s = s0 + r() * len, side = r() < .5 ? -1 : 1, z = r(), out = e0 + (z < .20 ? r() * .8 : z < .68 ? .2 + r() * 4.2 : 3.5 + r() * r() * 24), u = side * (RHW + .45 + out); if (abs(u) > path.reach(s, side) - .3) { path.place(s, side * (RHW + .5), 0, o); a.set([o.x, o.y, o.z, 0], i * 4); continue; }
     path.place(s, u, 0, o); path.place(s, u + .35, 0, q); path.place(s + .7, u, 0, w); const ux = (q.x - o.x) / .35, uz = (q.z - o.z) / .35, uy = (q.y - o.y) / .35, sx = (w.x - o.x) / .7, sz = (w.z - o.z) / .7, sy = (w.y - o.y) / .7, det = ux * sz - uz * sx || 1;

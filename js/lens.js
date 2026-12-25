@@ -51,7 +51,7 @@ export class Lens {
     for (let i = 1; i < n; i++) this.pass(this.down, at(i), { uT: at(i - 1).texture, uPx: [1 / at(i - 1).width, 1 / at(i - 1).height] });
     let last = at(n - 1); for (let i = n - 2; i > 0; i--) { this.pass(this.up, B[i * 2], { uT: at(i).texture, uB: last.texture, uPx: [.75 / last.width, .75 / last.height], uK: .85 }); last = B[i * 2]; }
     // the sun itself, if it is in the picture or close to it
-    const c = o.course, g = c.glow?.[1] || 0, a = c.sunAz * D2R, e = c.sunEl * D2R, s = this.v.set(sin(a) * cos(e), sin(e), -cos(a) * cos(e), 0).applyMatrix4(this.now), x = s.x / s.w * .5 + .5, y = s.y / s.w * .5 + .5, k = s.w > 0 ? max(0, 1 - max(abs(x - .5) - .5, abs(y - .5) - .5, 0) * 1.6) * (.10 + .32 * g) : 0;
+    const c = o.course, g = c.glow?.[1] || 0, a = c.sunAz * D2R, e = c.sunEl * D2R, s = this.v.set(sin(a) * cos(e), sin(e), -cos(a) * cos(e), 0).applyMatrix4(this.now), x = s.x / s.w * .5 + .5, y = s.y / s.w * .5 + .5, k = s.w > 0 && !c.dark ? max(0, 1 - max(abs(x - .5) - .5, abs(y - .5) - .5, 0) * 1.6) * (.10 + .32 * g) : 0;
     if (k > .01) { this.shaft.material.uniforms.uAt.value.set(x, y, k); this.pass(this.shaft, this.S, { uZ: z }); u.uS.value = this.S.texture; u.uSunC.value.set(c.light).lerp(WARM, .35 * g); } else u.uS.value = this.black;
     u.uVeil.value.copy(o.veil); this.pass(this.film, null, { uT: main.texture, uZ: z, uB: last.texture, uRush: o.rush, uFlash: o.flash });
   }

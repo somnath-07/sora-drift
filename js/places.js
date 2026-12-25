@@ -8,6 +8,7 @@ import * as game from './game.js';
 import * as fx from './fx.js';
 import { SkyPath, SkyEndless } from './skypath.js';
 import { bakeAir, sheets } from './skycloud.js';
+import { bakeNight } from './night.js';
 import { SkyCity } from './skycity.js';
 import { SkyThings } from './skything.js';
 import { SkyGame } from './power.js';
@@ -21,7 +22,7 @@ export function Endless(c) { return new (up(c) ? SkyEndless : path.Endless)(c); 
 export function World(R, p, c, ...a) { return new (up(c) ? SkyCity : world.World)(R, p, c, ...a); }
 export function Game(p, c) { document.body.toggleAttribute('data-sky', up(c)); return new (up(c) ? SkyGame : game.Game)(p, c); }
 export function Things(g, p) { return new (up(g.course) ? SkyThings : fx.Things)(g, p); }
-export const bakeSky = (R, c, w) => (up(c) ? bakeAir : sky.bakeSky)(R, c, w);
+export const bakeSky = (R, c, w) => (up(c) ? bakeAir : c.dark ? bakeNight : sky.bakeSky)(R, c, w);
 // up there the leaves come from a picture of their own, so nothing is painted for them
 export const bakePlants = (R, c) => up(c) ? { texture: null, dispose() { } } : trees.bakeLeaves(R, c);
 // what has to be fetched before a course can be built

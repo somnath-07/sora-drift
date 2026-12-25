@@ -1,5 +1,6 @@
 // What people have put up along the road, and what has rolled down onto it: poles with their wires, crash barriers, posts, signs, mirrors on the bends, lamps and stones.
 import { THREE, at, rng, clamp, mix, sin, cos, abs, max, min, floor, PI } from './common.js';
+import { post, GAP_L, OUT, lampSide } from './night.js';
 import { Kit, M } from './kit.js';
 import { hang } from './wires.js';
 import { RHW } from './path.js';
@@ -28,8 +29,17 @@ export const RAIL = 5.62;
 // what stands along the road and stops a fall. W.rails: { side, a, b: from and to, u: how far out, top: how high, half: how thick }
 export const WALL = 7.35, LINES = [RAIL, WALL];
 // a fall against a rail or a garden wall: whatever comes lower than its upper edge is thrown back, the rest goes over it. rag: the loose weights of the fallen skater
+// house walls and tree trunks: whoever falls against them stops there. all of it is reckoned along and across the road
+function solids(W, rag) {
+  const { path } = W, q = {}, S = [], H = []; for (const c of W.chunks || []) { if (!c.G || c.s1 < rag.s - 14 || c.s0 > rag.s + 14) continue; for (const t of c.G.userData.solid || []) if (abs(t.s - rag.s) < 6) S.push(t); for (const b of c.G.userData.built || []) if (abs(b.s - rag.s) < b.w + 6) H.push(b); }
+  if (!S.length && !H.length) return;
+  for (const o of [...Object.values(rag.W), rag.B]) { const n = path.near(o.x.x, o.x.z, rag.s), r = o.r ?? .1; let ds = 0, du = 0;
+    for (const t of S) { const a = n.s - t.s, b = n.u - t.u, l = Math.hypot(a, b), k = t.r + r - l; if (k > 0) { ds += a / (l || 1) * k; du += b / (l || 1) * k; } }
+    for (const b of H) { const a = n.s - b.s, c = n.u - b.u, x = b.w + r - abs(a), y = b.d + r - abs(c); if (x <= 0 || y <= 0) continue; if (x < y) ds += Math.sign(a) * x; else du += Math.sign(c) * y; }
+    if (!ds && !du) continue; const h = path.at(n.s, q).h, X = sin(h) * ds + cos(h) * du, Z = -cos(h) * ds + sin(h) * du, l = Math.hypot(X, Z), v = (o.v.x * X + o.v.z * Z) / l; o.x.x += X; o.x.z += Z; if (v < 0) { o.v.x = (o.v.x - X / l * v * 1.3) * .92; o.v.z = (o.v.z - Z / l * v * 1.3) * .92; if (v < -1.6) rag.jolt = max(rag.jolt, min(1, -v / 7)); } }
+}
 export function fence(W, rag) {
-  const { path } = W, spans = W.rails || [], q = {}; if (!spans.length) return;
+  solids(W, rag); const { path } = W, spans = W.rails || [], q = {}; if (!spans.length) return;
   for (const o of [...Object.values(rag.W), rag.B]) { const n = path.near(o.x.x, o.x.z, rag.s), side = Math.sign(n.u), r = o.r ?? .1, was = o.past ||= {}; let au = abs(n.u), y = null;
     for (const u of LINES) { const b = abs(au - u) < 1.4 && spans.find(b => b.u === u && b.side === side && n.s > b.a - .2 && n.s < b.b + .2); if (!b) { was[u] = au > u; continue; }
       y ??= o.x.y - path.ground(o.x.x, o.x.z, n.s).y; if (y > b.top + r * .5) { was[u] = au > u; continue; } if (u === RAIL && y < .34 && r < .11 && !was[u]) continue;   // an arm may slip through below
@@ -89,7 +99,8 @@ export function* furnish(W, B, wires, s0, s1, r) {
   const stand = (s, u, turn = 0, up = 0) => { const p = path.place(s, u, up, o); return at(p.x, p.y, p.z, 0, -path.at(s, {}).h + turn, 0); };
   // ---- poles and what hangs between them
   const PU = 6.5, polePlace = s => { const p = path.place(s, PU, 0, {}); p.h = path.at(s, {}).h; return p; };
-  for (let s = Math.ceil((s0 + 44) / STEP) * STEP - 44; s < s1 && s < far; s += STEP) {
+  if (C.lamps) for (let i = Math.ceil(s0 / GAP_L); i * GAP_L < s1; i++) { const side = lampSide(i), p = path.place(i * GAP_L, side * (OUT + .35), 0, {}); post(B, M, at(p.x, p.y, p.z, 0, -path.at(i * GAP_L, {}).h, 0), -side); }
+  if (!C.lamps) for (let s = Math.ceil((s0 + 44) / STEP) * STEP - 44; s < s1 && s < far; s += STEP) {
     const i = Math.round((s + 44) / STEP), p = polePlace(s), q = polePlace(s + STEP), kind = i % 4 === 1 ? 2 : i % 4 === 3 ? 1 : 0; B.stamp(pole(kind), at(p.x, p.y, p.z, 0, -p.h, 0));
     const wx = (p, x) => [p.x + cos(p.h) * x - sin(p.h) * -.13, p.z + sin(p.h) * x + cos(p.h) * .13]; for (const [x, y, sag, t = .010] of [...POLE, ...LOW]) { const [ax, az] = wx(p, x), [bx, bz] = wx(q, x); hang(wires, [ax, p.y + y, az], [bx, q.y + y, bz], sag, t); }
     // a line runs off to a house now and then

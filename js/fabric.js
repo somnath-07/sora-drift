@@ -40,7 +40,7 @@ export class Fabric {
         const j = i * 3, tx = T0[j] + (T[j] - T0[j]) * f, ty = T0[j + 1] + (T[j + 1] - T0[j + 1]) * f, tz = T0[j + 2] + (T[j + 2] - T0[j + 2]) * f, K = tie[i]; if (K > 1e8) { x[j] = tx; x[j + 1] = ty; x[j + 2] = tz; v[j] = v[j + 1] = v[j + 2] = 0; continue; }
         let nx = M[j], ny = M[j + 1], nz = M[j + 2]; if (i >= loose0) { nx = N[j]; ny = N[j + 1]; nz = N[j + 2]; } const c = -(nx * air.x + ny * air.y + nz * air.z), X = x[j], Y = x[j + 1], Z = x[j + 2], down = X * air.x + Y * air.y + Z * air.z, over = X * side.x + Z * side.z, fl = flag[i];
         // eddies ride along the cloth with the wind
-        const w1 = sin(ph - down * 13 + over * 4 + Y * 5), w2 = sin(ph * 2.3 - down * 23 - over * 9 + Y * 11 + 1.7), gust = .62 * w1 + .38 * w2;
+        const w1 = sin(ph - down * 8 + over * 3 + Y * 4), w2 = sin(ph * 1.9 - down * 13 - over * 5 + Y * 7 + 1.7), gust = .76 * w1 + .24 * w2;
         // cloth over a body: what presses from outside against what stands inside. cp runs from +1 where the wind hits to -1 at the flanks and -.4 behind
         const cp = c > 0 ? 2 * c * c - 1 : -1 + .58 * c * c, p = q * ((-.18 - cp) * (1 + .38 * gust) + .16 * gust) * (1 - fl), g = c * (Qf * 1.25 * (1 + .30 * gust)) * fl + Qf * .34 * gust * fl * (1 - abs(c));
         const dr = (q * .055 + Qf * .34 * fl) * (1 + .25 * w1), damp = exp(-(calmR * (.55 + .45 * fl) + .42 * sqrt(K)) * h), bx = (T[j] - T0[j]) * inv, by = (T[j + 1] - T0[j + 1]) * inv, bz = (T[j + 2] - T0[j + 2]) * inv;
@@ -62,9 +62,14 @@ export class Fabric {
       if (e.floor) { const g = e.floor, D = g.x * e.po.x + g.y * e.po.y + g.z * e.po.z + g.w - .006; for (let j = 0; j < n * 3; j += 3) { const y = x[j] * g.x + x[j + 1] * g.y + x[j + 2] * g.z + D; if (y < 0) { x[j] -= g.x * y; x[j + 1] -= g.y * y; x[j + 2] -= g.z * y; } } }
       const ih = 1 / h; for (let j = 0; j < n * 3; j++) { const u = (x[j] - X0[j]) * ih; v[j] = u > 12 ? 12 : u < -12 ? -12 : u; }
     }
-    this.normals(x, M); this.show();
+    this.normals(x, M); this.show(dt);
   }
-  show() { const { n, x, T, M, N, N0, pix, sq, loose } = this, a = n * 4; for (let i = 0; i < n; i++) { const j = i * 3, k = i * 4, c = i >= n - loose; pix[k] = x[j] - T[j]; pix[k + 1] = x[j + 1] - T[j + 1]; pix[k + 2] = x[j + 2] - T[j + 2]; pix[k + 3] += (clamp(sq[i] * .9, 0, 1) - pix[k + 3]) * .35; pix[a + k] = c ? 0 : M[j] - N[j]; pix[a + k + 1] = c ? 0 : M[j + 1] - N[j + 1]; pix[a + k + 2] = c ? 0 : M[j + 2] - N[j + 2]; } this.tex.needsUpdate = true; }
+  // what the picture follows is the net with its creases ironed: every point is drawn half way to the middle of its neighbours, and nothing jumps from one picture to the next
+  show(dt = 1) { const { n, x, T, M, N, N0, pix, sq, loose, la, lb, lk, m } = this, a = n * 4, D = this.D ||= new Float32Array(n * 6), S = this.S ||= new Float32Array(n * 6), c0 = this.c0 ||= new Float32Array(n), ease = this.shown ? 1 - exp(-38 * dt) : 1; this.shown = !this.fresh;
+    for (let i = 0; i < n; i++) { const j = i * 3, k = i * 6; for (let c = 0; c < 3; c++) { D[k + c] = x[j + c] - T[j + c]; D[k + 3 + c] = M[j + c] - N[j + c]; } } S.fill(0); c0.fill(0);
+    for (let i = 0; i < m; i++) { if (lk[i]) continue; const p = la[i], q = lb[i], u = p * 6, v = q * 6; c0[p]++; c0[q]++; for (let c = 0; c < 6; c++) { S[u + c] += D[v + c]; S[v + c] += D[u + c]; } }
+    for (let i = 0; i < n; i++) { const w = c0[i] && i < n - loose && this.tie[i] < 1e8 ? .5 : 0; if (w) for (let c = 0, k = i * 6; c < 6; c++) D[k + c] += (S[k + c] / c0[i] - D[k + c]) * w; }
+ for (let i = 0; i < n; i++) { const j = i * 3, k = i * 4, c = i >= n - loose; const e6 = i * 6; for (let c_ = 0; c_ < 3; c_++) { pix[k + c_] += (D[e6 + c_] - pix[k + c_]) * ease; if (!c) D[e6 + 3 + c_] = pix[a + k + c_] + (D[e6 + 3 + c_] - pix[a + k + c_]) * ease; } pix[k + 3] += (clamp(sq[i] * .9, 0, 1) - pix[k + 3]) * .35; pix[a + k] = c ? 0 : D[e6 + 3]; pix[a + k + 1] = c ? 0 : D[e6 + 4]; pix[a + k + 2] = c ? 0 : D[e6 + 5]; } this.tex.needsUpdate = true; }
   free() { this.tex.dispose(); }
 }
 // a limb in the way: from a to b, thick at one end, thinner at the other. all seen from the hips

@@ -3,11 +3,12 @@ import { THREE, U, COMMON_F, WETNESS, mat, hex } from './common.js';
 import { LIT } from './light.js';
 import { RHW } from './path.js';
 import { full, draw } from './sky.js';
+import { ROLL } from './wheels.js';
 
 // photographs of asphalt, mossy boulders and a cliff (Poly Haven, CC0), each file two pictures side by side. they are cut apart and prepared on the graphics chip
 const files = {}, TEX = new URL('../tex/', import.meta.url).href;
 export const pictures = () => files.all ||= Promise.all(['asphalt', 'rock'].map(async n => { for (let i = 0; ; i++) try { const t = await new THREE.TextureLoader().loadAsync(TEX + n + '.webp'); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; files[n] = t; return; } catch (e) { if (i > 1) { files.all = null; throw Error('picture ' + n); } await new Promise(r => setTimeout(r, 600)); } }));
-U.uNoise = { value: null };
+U.uNoise ||= { value: null };
 export function bakeGround(R, lite) {
   const S = 1024, make = () => new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: lite ? 2 : 6 }), put = (t, frag) => { const o = make(); draw(R, full('precision highp float;varying vec2 vUv;uniform sampler2D uT;const float P=1./1024.;vec4 L(vec2 q){return texture2D(uT,vec2(clamp(fract(q.x),P,1.-P)*.5,fract(q.y)));}vec4 Q(vec2 q){return texture2D(uT,vec2(clamp(fract(q.x),P,1.-P)*.5+.5,fract(q.y)));}' + frag, { uT: { value: t } }), o, false); return o; };
   const T = {
@@ -31,13 +32,15 @@ export function bakeGround(R, lite) {
 export const GROUND = {
   ameagari: { tar: '#605f62', earth: '#7a6654', stone: '#8d8f8e', grass: ['#15260e', '#31531d', '#5e7f36', '#94924e'], drain: 0, film: .28 },
   hanagumo: { tar: '#5e6078', earth: '#6c5f70', stone: '#8a86a4', grass: ['#1a2a4a', '#30587a', '#5a8a90', '#a08fb0'], drain: 1, film: .26 },
+  yozora: { tar: '#565c70', earth: '#4a4a5c', stone: '#6a7088', grass: ['#0c1420', '#1c2c3c', '#33485a', '#5a4a62'], drain: 1, film: .34 },
+  yukiakari: { tar: '#565a64', earth: '#6a6a74', stone: '#8d93a2', grass: ['#5a4f42', '#8a7a5e', '#b3a27c', '#cbbd98'], drain: 0, film: .30 },
   shiosai: { tar: '#6b655e', earth: '#8a735a', stone: '#8f8c84', grass: ['#1b2b10', '#42601f', '#75883a', '#aa9950'], drain: 0, film: .27 },
 };
 export const ROAD_V = 'attribute vec2 aR;varying vec2 vR;varying vec3 vW,vN;void main(){vR=aR;vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 // shadows of clouds wander over the far land. near her the sun always shines
 export const CLOUDY = 'uniform sampler2D uNoise;float fb(vec2 p){return texture2D(uNoise,p*.0625).r;}float fb2(vec2 p){return texture2D(uNoise,p*.0625).g;}float vb(vec2 p){return texture2D(uNoise,p*.0625).b;}float vb2(vec2 p){return texture2D(uNoise,p*.0625).a;}float cloudy(vec3 w,float d){return mix(1.,mix(.30,1.,smoothstep(.40,.56,fb(w.xz*.0075+vec2(uTime*.006,2.)))),smoothstep(45.,150.,d));}';
 
-const ROAD_F = COMMON_F + WETNESS + LIT + CLOUDY + /* glsl */`
+const ROAD_F = COMMON_F + WETNESS + LIT + CLOUDY + ROLL + /* glsl */`
 varying vec2 vR;varying vec3 vW,vN;uniform sampler2D uMir,uStone,uGrain;uniform vec2 uRes;uniform vec3 uTar,uEarth,uWater,uLine,uMeadow;uniform vec4 uRide,uGl;uniform float uFin,uDrain,uFilm;
 // how far a place is from the nearest crack: the borders of cells that lie crooked
 float crack(vec2 p){p+=.60*(texture2D(uNoise,p*.0813).rg-.5)+.30*(texture2D(uNoise,p*.44).rg-.5);vec2 i=floor(p),f=fract(p);float a=9.,b=9.;
@@ -70,7 +73,7 @@ void main(){float u=vR.x,s=vR.y,au=abs(u);vec3 v=cameraPosition-vW;float dist=le
  a*=1.-.72*ck;a=mix(a,lin(uTar)*.22,seal*mix(.55,.9,ne.g));rough=mix(rough,.34,seal);bump*=1.-.8*seal;
  // painted lines, worn where the wheels cross them, with the high stones showing through first
  float fw=fwidth(u)*.7+.003,rag=.022*(h-.5)*near;float ds=step(0.,u)+step(fract(s/5.2),.62);
- float yl=smoothstep(.115+fw,.115-fw,au+rag),wl=smoothstep(.08+fw,.08-fw,-.034*step(u,0.)+abs(au-${(RHW - .16).toFixed(2)})+rag);vec3 ln=mix(lin(uLine)*vec3(.92,.86,.8),vec3(.74,.74,.71),step(1.,au));wl*=min(ds,1.);
+ float yl=smoothstep(.115+fw,.115-fw,au+rag),wl=smoothstep(.08+fw,.08-fw,-.034*step(u,0.)+abs(au-${(RHW - .16).toFixed(2)})+rag);vec3 ln=mix(lin(uLine)*vec3(.92,.86,.8),mix(vec3(.74,.74,.71),vec3(1.,.46,.05),uSnow),step(1.,au));wl*=min(ds,1.);
  float wear=smoothstep(.22,.46,nd.r*.62+(1.-h)*.34*near+.12);float la=max(yl,wl)*mix(.20,1.,wear)*(1.-.75*ck)*(1.-seal*.6);
  float fd=s-uFin;if(fd>0.&&fd<1.6&&au<${(RHW - .24).toFixed(2)}){float k=mod(floor(u/.4)+floor(fd/.4),2.);ln=mix(vec3(.80),vec3(.03),k);la=.9*mix(.5,1.,wear);}
  ln*=.80+.30*mid;ln*=mix(1.,.72+cav*.55,near);a=mix(a,ln,la);rough=mix(rough,.50,la);bump*=1.-.45*la;
@@ -79,13 +82,16 @@ void main(){float u=vR.x,s=vR.y,au=abs(u);vec3 v=cameraPosition-vW;float dist=le
  vec3 gr=texture2D(uStone,vR/.62+.2).rgb*2.;gr=pow(gr,vec3(1.8))*lin(uEarth)*mix(.8,1.25,mid);
  if(uDrain>.5){float c1=smoothstep(3.93,3.95,au);vec3 cn=vec3(.27,.265,.25)*(.75+.5*mid)*(.8+.4*st.g);float jt=smoothstep(.012+fwidth(s),.004,abs(fract(s/.6)-.5)*.6);cn*=1.-.55*jt;cn*=mix(1.,.55,smoothstep(3.97,3.94,au));a=mix(a,mix(a,gr,sand*.5),1.);a=mix(a,cn,c1);rough=mix(rough,.7,c1);bump*=1.-.6*c1;}
  else{a=mix(a,mix(a,gr,.6),sand);a=mix(a,gr,crumb);rough=mix(rough,.9,crumb);bump=mix(bump,1.3,crumb);float weed=smoothstep(.60,.70,nd.g+.25*smoothstep(3.8,4.35,au))*smoothstep(3.7,4.1,au);a=mix(a,lin(uMeadow)*(.5+mid),weed*.8);}
+ // snow: thick outside the line, trodden to a thin grey crust between the wheel tracks
+ float sn=0.;if(uSnow>.01){float drift=texture2D(uNoise,vec2(s*.31,u*.9)*.0625).r;sn=uSnow*max(smoothstep(3.72,4.02,au+.9*(drift-.5)+.25*(dust-.5)),.82*smoothstep(.50,.72,big*.55+drift*.55+.10*(1.-track)-.20*track-.10*la)*smoothstep(.15,.6,mid+.2*h));sn*=1.-.92*smoothstep(.17,.11,abs(au-3.74));a=mix(a,SNOW*mix(.62,1.,smoothstep(3.6,4.,au))*(.86+.24*dust),sn);rough=mix(rough,.85,sn);bump=mix(bump,.55,sn);}
  // rain: first the holes fill, then the road is dark and shines, then water stands on it
- float n0=fbm(vW.xz*.032+3.7)*.78+fbm(vW.xz*.42)*.22-(1.-uWet),low=n0+(.52-h)*.030*near-.02*crumb;
- float w=smoothstep(-.002,.026,low),damp=smoothstep(-.15,-.01,n0+.05*(mid-.5)+(.5-h)*.05*near);a*=mix(1.,.40,damp);rough=mix(rough,.30,damp*.85);
+ float n0=fbm(vW.xz*.032+3.7)*.78+fbm(vW.xz*.42)*.22-(1.-uWet),low=n0+(.52-h)*.030*near-.02*crumb-.5*sn;
+ float w=smoothstep(-.002,.026,low),damp=smoothstep(-.15,-.01,n0+.05*(mid-.5)+(.5-h)*.05*near);damp*=1.-sn;a*=mix(1.,.40,damp);rough=mix(rough,.30,damp*.85);
  // light
  vec3 n=normalize(N+(T*g.x+B*g.y)*bump*near*.85);float sh=dapple(vW+N*.02)*cloudy(vW,dist),up=max(dot(n,uSun),0.);
  float ao=mix(1.,.62+.5*cav,near)*(1.-.35*smoothstep(3.7,4.3,au));vec3 x=lit(a,n,sh,ao);
  float nv=max(dot(n,v),0.),fr=pow(1.-max(dot(N,v),0.),5.);float rs=clamp(rough+.02*dist*(1.-damp),.12,.95);x+=min(uKey*spark(n,v,rs),vec3(1.5,1.35,1.1))*sh*mix(.5,.9,damp)*(1.-.7*crumb);x+=dome(vec3(0.,1.,0.))*fr*mix(.10,.0,damp);
+ vec3 gw=roll(vW);x+=(a*1.6+.035)*gw;
  vec3 dry=film(x);
  // the wet road throws the picture above it back, drawn out downwards; standing water throws it back whole, only broken by ripples
  vec2 uv=gl_FragCoord.xy/uRes;float calm=smoothstep(.5,40.,dist),F=pow(1.-max(dot(v,N),0.),3.2);
@@ -98,11 +104,11 @@ void main(){float u=vR.x,s=vR.y,au=abs(u);vec3 v=cameraPosition-vW;float dist=le
  vec3 wat=mix(bed,m*vec3(.95,.975,1.02),clamp(mix(uFilm,1.,F)*(1.-.35*la*(1.-F)),0.,.97));
  // where a puddle ends its skin bends up and catches the light
  float rim=smoothstep(.0,.35,w)*smoothstep(1.,.45,w)*near;wat=mix(wat,m*1.12+.03,rim*.30);
- vec3 o=mix(dry,wat,w);
+ vec3 o=mix(dry,wat+(1.-wat)*(1.-exp(-gw*.22)),w);
  {vec3 rf=reflect(-v,N);float k=pow(max(dot(normalize(rf.xz),normalize(uSun.xz)),0.),26.)*(.25+.75*F)*smoothstep(3.,40.,dist)*sh;o=mix(o,uGl.rgb,k*uGl.a*mix(.55,1.,damp));}
  gl_FragColor=vec4(haze(o,vW),1.);}`;
 
-const LAND_F = COMMON_F + LIT + CLOUDY + /* glsl */`
+const LAND_F = COMMON_F + LIT + CLOUDY + ROLL + /* glsl */`
 varying vec2 vR;varying vec3 vW,vN;uniform sampler2D uStone,uMoss,uCliff;uniform vec3 uG[4],uEarth,uRock;uniform float uFlower,uPetal,uDrain;
 void main(){clipAt(vW);float u=vR.x,s=vR.y,e=abs(u)-${(RHW + .45).toFixed(2)};vec3 N=normalize(vN),v=cameraPosition-vW;float dist=length(v);v/=dist;float near=smoothstep(40.,5.,dist);
  vec4 na=texture2D(uNoise,vW.xz*.00375),nb=texture2D(uNoise,vW.xz*.034),nc=texture2D(uNoise,vW.zx*vec2(.79,.68));float big=na.r,mid=nb.r,fine=nc.r;
@@ -120,10 +126,12 @@ void main(){clipAt(vW);float u=vR.x,s=vR.y,e=abs(u)-${(RHW + .45).toFixed(2)};ve
  vec3 gr=texture2D(uStone,vR/.8).rgb*2.,ea=lin(uEarth)*pow(gr,vec3(1.7))*(.65+.7*mid);float edge=e+(mid-.5)*1.5+(fine-.5)*.35,cut=smoothstep(.10,.34,edge);
  vec3 a=mix(g,rock,rk*.92);a=mix(ea,a,cut);float o=mix(1.,deep,cut*(1.-rk));
  if(uDrain>.5){float k=smoothstep(.33,.31,e);vec3 cn=vec3(.27,.265,.25)*(.7+.6*mid)*(.8+.2*gr.g);float jt=smoothstep(.012+fwidth(s),.004,abs(fract(s/.6)-.5)*.6),slot=smoothstep(.02,.0,abs(e-.12)-.05)*smoothstep(.02,.0,abs(fract(s/.6)-.5)*.6-.22+.6*.0)*step(.5,fract(s/1.2));cn*=1.-.55*jt;cn=mix(cn,vec3(.015),slot*.9);a=mix(a,cn,k);o=mix(o,1.,k);}
- vec3 n=normalize(N-vec3(slope.x,0.,slope.y)*.62*cut*(1.-rk)+vec3(nb.r-.5,0.,nb.g-.5)*.5-(rk*hx*2.)*vec3(uSun.x,0.,uSun.z));
+ float sn=0.;if(uSnow>.01){sn=uSnow*smoothstep(-.05,.10,edge+.12)*(1.-smoothstep(.34,.60,steep+.35*(ms.a-.5)+.2*(mid-.5))*.9);a=mix(a,SNOW*(.93+.10*mid),sn);o=mix(o,1.,sn);g*=1.-sn;rk*=1.-sn;}
+ vec3 n=normalize(N-vec3(slope.x,0.,slope.y)*mix(.62,.16,sn)*cut*(1.-rk)+vec3(nb.r-.5,0.,nb.g-.5)*.5-(rk*hx*2.)*vec3(uSun.x,0.,uSun.z));
  float sh=dapple(vW+N*.05)*cloudy(vW,dist);vec3 x=lit(a,n,sh,o);
  // looking against the sun the whole meadow glows a little
  x+=g*uKey*sh*cut*(1.-rk)*pow(max(dot(-v,uSun),0.),3.)*.35;
+ if(sn>.01){float gl=step(.988,h21(floor(vW.xz*130.)))*smoothstep(16.,3.,dist);x+=uKey*sh*sn*gl*1.6;}x+=(a*1.4+.03)*roll(vW);
  vec3 c=film(x);
  c=mix(c,film(lit(vec3(.85,.62,.10),n,sh,1.)),flecks(vW.xz*5.,.5)*smoothstep(.55,.66,na.a)*uFlower*cut*smoothstep(75.,24.,dist)*.8);
  c=mix(c,film(lit(vec3(.80,.50,.58),n,sh,1.)),max(flecks(vW.xz*4.6,.42),flecks(vW.zx*7.1+3.,.26))*uPetal*smoothstep(.42,.56,nb.g)*smoothstep(60.,14.,dist)*.85);

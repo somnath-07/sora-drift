@@ -1,5 +1,7 @@
 // The road as a curve: where it runs, how it bends and falls, and the land on both sides of it.
 import { sin, cos, abs, sign, clamp, mix, sst, max, min, floor, rng } from './common.js';
+// what the plough has pushed aside: a soft wall of snow along both edges, higher here and lower there
+export const HEAP = (s, u) => { const t = (Math.abs(u) - 4.22) / 2.08, h = .30 + .13 * Math.sin(s * .21 + u) + .09 * Math.sin(s * .57 + 2 * u) + .05 * Math.sin(s * 1.7 + u * 5); return t <= 0 || t >= 1 ? -.03 : h * Math.sin(Math.PI * Math.pow(t, .72)) - .03; };
 export const RHW = 3.9;               // half the width of the road, to the outside of the white line
 export const START = 14;
 const LEAD = 60, TAIL = 420;          // road behind the start and beyond the finish, so neither end is ever seen
@@ -24,12 +26,12 @@ class Road {
   reach(s, side) { let k = 0; for (let a = -20; a <= 20; a += 5) { const q = this.curve(s + a) * side; k = max(k, q); } return min(70, .82 / max(k, 1e-4)); }
   // the nearest place on the road to a point in the world
   near(x, z, s) { const p = {}; for (let i = 0; i < 3; i++) { this.at(s, p); s += clamp((x - p.x) * sin(p.h) - (z - p.z) * cos(p.h), -8, 8); } this.at(s, p); return { s, u: (x - p.x) * cos(p.h) + (z - p.z) * sin(p.h) }; }
-  ground(x, z, s) { const q = this.near(x, z, s); return { y: this.at(q.s).y + this.rise(q.s, q.u), s: q.s, u: q.u }; }
+  ground(x, z, s) { const q = this.near(x, z, s); return { y: this.at(q.s).y + this.rise(q.s, q.u) + (this.course?.snow ? Math.max(0, HEAP(q.s, q.u)) : 0), s: q.s, u: q.u }; }
 }
 // a race: every bend is known, from the start to the finish
 export class Path extends Road {
   constructor(course) {
-    super(); const k = [], g = []; const put = (n, r, s) => { for (let i = 0; i < n; i++) { k.push(r ? 1 / r : 0); g.push(s); } };
+    super(); this.course = course; const k = [], g = []; const put = (n, r, s) => { for (let i = 0; i < n; i++) { k.push(r ? 1 / r : 0); g.push(s); } };
     put(LEAD, 0, course.turns[0][2]); for (const [n, r, s] of course.turns) put(n, r, s); put(TAIL * .4 | 0, 0, .05); put(TAIL * .6 | 0, -300, .045);
     const blur = (a, w) => a.map((_, i) => { let t = 0; for (let j = -w; j <= w; j++) t += a[clamp(i + j, 0, a.length - 1)]; return t / (2 * w + 1); });
     this.k = Float32Array.from(blur(blur(k, 13), 9)); this.g = Float32Array.from(blur(blur(g, 20), 14)); this.n = k.length;

@@ -92,7 +92,7 @@ varying vec2 vUv;varying vec3 vW,vN,vR,vU;varying vec4 vL;varying float vS;unifo
 void main(){clipAt(vW);vec4 t=texture2D(uSheet,vUv);float al=clamp((t.a-.45)/max(fwidth(t.a),1e-4)+.5,0.,1.);al*=smoothstep(mix(.45,1.9,uClear),mix(1.2,4.,uClear),vL.w);if(al<uCut)discard;
  vec3 v=normalize(cameraPosition-vW);vec3 kd=texture2D(uKindT,vUv).rgb;float tone=t.r;
  vec2 g=(t.gb-.5)/.28;vec3 N=normalize(vN),n=normalize(N*1.25+(vR*g.x+vU*g.y)*.75+v*.15);
- vec3 b=mix(uLeaf[0],uLeaf[1],clamp(tone*1.25,0.,1.));b=mix(b,uLeaf[2],smoothstep(.55,1.25,vL.y+tone*.35));int f=int(vFl+.5)*2;vec3 pe=mix(uBloom[f],uBloom[f+1],clamp(tone*.8+vL.y*.35,0.,1.));pe=mix(pe,vec3(.62,.36,.03),kd.b);b*=.55+.75*tone;pe*=.72+.40*tone;b=mix(b,pe,kd.r);b=mix(b,uBark*(.6+tone),kd.g);float thin=1.-kd.g;
+ vec3 b=mix(uLeaf[0],uLeaf[1],clamp(tone*1.25,0.,1.));b=mix(b,uLeaf[2],smoothstep(.55,1.25,vL.y+tone*.35));int f=int(vFl+.5)*2;vec3 pe=mix(uBloom[f],uBloom[f+1],clamp(tone*.8+vL.y*.35,0.,1.));pe=mix(pe,vec3(.62,.36,.03),kd.b);b*=.55+.75*tone;pe*=.72+.40*tone;b=mix(b,pe,kd.r);b=mix(b,uBark*(.6+tone),kd.g);float thin=1.-kd.g;if(uSnow>.01){float sn=uSnow*smoothstep(-.10,.42,N.y+.55*(tone-.45)+.25*(vL.z-.5));b=mix(b,SNOW*(.72+.34*tone),sn);thin*=1.-sn*.9;}
  float ao=vL.x*(.40+.60*smoothstep(-.7,.75,N.y));ao*=ao*.45+.55;float s=vS*cloudy(vW,vL.w);
  float d=dot(n,uSun),front=max(d*.80+.20,0.)/1.0,back=max(-dot(n,uSun)*.6+.35,0.)*thin;
  vec3 x=b*(uKey*front*s*mix(.30,1.,ao)+dome(n)*ao*.95);
@@ -104,6 +104,8 @@ void main(){clipAt(vW);vec4 t=texture2D(uSheet,vUv);float al=clamp((t.a-.45)/max
 const LEAVES = {
   ameagari: { leaf: ['#172c12', '#35591f', '#6a8736'], bloom: ['#f0b8cc', '#fff0f2', '#4a63c4', '#a99ae6', '#e8e4da', '#ffffff', '#d9a514', '#ffe04a', '#b99a72', '#efe0bd', '#c9549a', '#f7b6d8'], bark: '#5a4a3c' },
   hanagumo: { leaf: ['#182c40', '#2f5862', '#5a8a80'], bloom: ['#ea74b2', '#ffc9e4', '#6a6ac0', '#b3a0e0', '#e4dcdc', '#ffffff', '#d9a22a', '#ffdc5a', '#b0909a', '#ecd6cc', '#d0609a', '#ffc4dc'], bark: '#4a3838' },
+  yozora: { leaf: ['#1c0f24', '#4a2140', '#8a3c5a'], bloom: ['#8a3a6a', '#d88ab0', '#3a4a8a', '#7a7ac0', '#8a90a8', '#c8d0e8', '#8a6a3a', '#d0a860', '#5a4a6a', '#a090b8', '#8a3a6a', '#d080a8'], bark: '#3a3040' },
+  yukiakari: { leaf: ['#12262c', '#22444a', '#3f6a66'], bloom: ['#f0b8cc', '#fff0f2', '#4a63c4', '#a99ae6', '#e8e4da', '#ffffff', '#d9a514', '#ffe04a', '#b99a72', '#efe0bd', '#c9549a', '#f7b6d8'], bark: '#4a3f3c' },
   shiosai: { leaf: ['#182b13', '#39581e', '#6f8234'], bloom: ['#f0b8cc', '#fff0f2', '#4a63c4', '#a99ae6', '#ece8dc', '#ffffff', '#dba818', '#ffe352', '#b8975f', '#ecd9a8', '#d8583a', '#ff9a6a'], bark: '#6a5040' },
 };
 const L3 = h => { const c = hex(h); return new THREE.Color(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); };

@@ -1,16 +1,16 @@
 // The "Skater & board" screen: who rides, what they wear, and what is painted on the board. The skater stands in the picture beside it and changes at once.
-import { NAMES, KINDS, WHO, SKINS, STYLES, HAIRS, STREAKS, CLOTHS, BOTTOMS, SHOES, SOCKS, CUFFS, WHEELS, TOPS, PRINTS, LEGS, FEET, HATS, EXTRAS, DECKS, LOOKS, printed, twoTone, dice, paintDeck } from './wardrobe.js';
+import { NAMES, KINDS, WHO, SKINS, EYES, STYLES, HAIRS, STREAKS, CLOTHS, BOTTOMS, SHOES, SOCKS, CUFFS, WHEELS, GLOWS, TOPS, PRINTS, LEGS, FEET, HATS, EXTRAS, DECKS, LOOKS, printed, twoTone, dice, paintDeck } from './wardrobe.js';
 
 const TABS = [['look', 'Hair & face'], ['top', 'Top'], ['leg', 'Bottoms'], ['feet', 'Shoes'], ['hat', 'Extras'], ['board', 'Board']];
 const SECOND = { varsity: 'Lower half', bomber: 'Lining', shirt: 'Under it', crop: 'Sleeves' };
 // every tab: rows of [title, what it changes, choices, kind, when it is shown]
 const ROWS = {
-  look: w => [['Hairstyle', 'style', STYLES[w], 'words'], ['Hair colour', 'hair', HAIRS, 'dots'], ['Streaks', 'streak', STREAKS, 'dots', o => o.style !== 'short'], ['Skin', 'skin', SKINS, 'dots']],
+  look: w => [['Hairstyle', 'style', STYLES[w], 'words'], ['Hair colour', 'hair', HAIRS, 'dots'], ['Streaks', 'streak', STREAKS, 'dots'], ['Eyes', 'iris', EYES, 'dots'], ['Skin', 'skin', SKINS, 'dots']],
   top: (w, o) => [['Top', 'top', TOPS[w], 'words'], ['Colour', 'topCol', CLOTHS, 'dots'], [SECOND[o.top] || '', 'topCol2', CLOTHS, 'dots', twoTone], ['Print', 'print', PRINTS, 'words', printed]],
   leg: w => [['Bottoms', 'leg', LEGS[w], 'words'], ['Colour', 'legCol', BOTTOMS, 'dots']],
   feet: () => [['Shoes', 'feet', FEET, 'words'], ['Shoe colour', 'feetCol', SHOES, 'dots'], ['Socks', 'cuff', CUFFS, 'words'], ['Sock colour', 'sock', SOCKS, 'dots']],
   hat: () => [['Hat', 'hat', HATS, 'words'], ['Hat colour', 'hatCol', CLOTHS, 'dots', o => o.hat !== 'none'], ['Also wear', '', EXTRAS, 'flags']],
-  board: () => [['Deck', 'deck', DECKS, 'decks'], ['Wheels', 'wheel', WHEELS, 'dots']],
+  board: () => [['Deck', 'deck', DECKS, 'decks'], ['Wheels', 'wheel', WHEELS, 'dots'], ['Wheel glow', 'glow', GLOWS, 'dots']],
 };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 export class Locker {
@@ -31,7 +31,7 @@ export class Locker {
     this.rows.textContent = '';
     for (const [title, key, list, kind, when] of ROWS[this.tab](w, o)) {
       if (when && !when(o)) continue; const row = el('div', 'one'); if (kind === 'flags') { const g = el('div', 'words'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title); for (const x of list) { const b = el('button', 'chip', x.name); b.dataset.key = 'x' + x.id; b.setAttribute('aria-pressed', !!o[x.id]); b.onclick = () => this.set({ [x.id]: o[x.id] ? 0 : 1 }); g.append(b); } row.append(el('p', 'lab', title), g); this.rows.append(row); continue; } const cur = kind === 'dots' ? list[o[key]] : list.find(x => x.id === o[key]), lab = el('p', 'lab', title); lab.append(el('i', '', cur.name)); const g = el('div', kind); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title);
-      list.forEach((x, i) => { const v = kind === 'dots' ? i : x.id, b = el('button', kind === 'dots' ? 'dot' : kind === 'decks' ? 'deck' : 'chip'); b.dataset.key = key + v; if (kind === 'dots') { if (x.name === 'None') b.classList.add('no'); else b.style.setProperty('--c', x.hex); b.setAttribute('aria-label', x.name); b.title = x.name; } else if (kind === 'decks') { b.append(this.small(x.id), el('span', '', x.name)); } else b.textContent = x.name; b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set({ [key]: v }); g.append(b); }); row.append(lab, g); this.rows.append(row);
+      list.forEach((x, i) => { const v = kind === 'dots' ? i : x.id, b = el('button', kind === 'dots' ? 'dot' : kind === 'decks' ? 'deck' : 'chip'); b.dataset.key = key + v; if (kind === 'dots') { if (x.name === 'None') b.classList.add('no'); else b.style.setProperty('--c', x.two ? `linear-gradient(120deg, ${x.hex} 50%, ${x.two} 50%)` : x.hex); b.setAttribute('aria-label', x.name); b.title = x.name; } else if (kind === 'decks') { b.append(this.small(x.id), el('span', '', x.name)); } else b.textContent = x.name; b.setAttribute('aria-pressed', o[key] === v); b.onclick = () => this.set({ [key]: v }); g.append(b); }); row.append(lab, g); this.rows.append(row);
     }
     if (hold) this.box.querySelector(`[data-key="${CSS.escape(hold)}"]`)?.focus({ preventScroll: true });
   }

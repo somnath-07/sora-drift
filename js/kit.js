@@ -59,7 +59,7 @@ export class Kit {
 }
 const V = 'attribute vec3 color;attribute vec4 aM;varying vec3 vC,vW,vN;varying vec4 vM;void main(){vC=color;vM=aM;vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 const F = COMMON_F + LIT + CLOUDY + /* glsl */`
-varying vec3 vC,vW,vN;varying vec4 vM;uniform float uNight;uniform vec3 uSky[2];uniform sampler2D uCliff;
+varying vec3 vC,vW,vN;varying vec4 vM;uniform float uNight,uBold,uDark;uniform vec3 uSky[2];uniform sampler2D uCliff;
 // stones of a dry wall: how near the joint, and which stone
 vec2 stones(vec2 p){p.x+=.25*sin(p.y*1.7);vec2 i=floor(p),f=fract(p);float a=9.,b=9.,k=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),c=i+g,o=g+.5+.36*(vec2(h21(c),h21(c+17.3))*2.-1.)-f;float d=dot(o,o);if(d<a){b=a;a=d;k=h21(c+3.1);}else b=min(b,d);}return vec2(sqrt(b)-sqrt(a),k);}
 void main(){clipAt(vW);vec3 N=normalize(vN),v=cameraPosition-vW;float dist=length(v);v/=dist;if(dot(N,v)<0.)N=-N;
@@ -91,8 +91,11 @@ void main(){clipAt(vW);vec3 N=normalize(vN),v=cameraPosition-vW;float dist=lengt
  else if(id==12){b*=.93+.1*no;rough=.4;shine=.06;}
  else if(id==13){b*=.7+.4*no;rough=.95;}
  else{b*=.92+.14*no;rough=.45;shine=.05;}
+ if(uSnow>.01){float sn=uSnow*smoothstep(.36,.62,N.y+.22*(no-.5)+.06*(fi-.5));b=mix(b,SNOW*(.94+.08*no),sn);n=normalize(mix(n,N+.12*(vec3(no,1.,fi)-.5),sn));rough=mix(rough,.9,sn);shine=mix(shine,.02,sn);ao=mix(ao,1.,sn);}
  float sh=dapple(vW+N*.07)*cloudy(vW,dist);ao*=mix(.62,1.,smoothstep(-.9,.3,N.y));
  vec3 x=lit(b,n,sh,ao);vec3 rf=reflect(-v,n);float f=shine+(1.-shine)*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
  x+=uKey*spark(n,v,rough)*sh*(.4+shine*6.);vec3 c=film(x);c=mix(c,mix(uSky[0],uSky[1],smoothstep(-.15,.7,rf.y))*mix(.55,1.,step(0.,rf.y)),clamp(f*(1.-rough*.6),0.,.7));
+ if(uBold>.5){c=max(c,vC*vC*uDark*mix(1.25,.62,smoothstep(.10,.25,max(vC.r,max(vC.g,vC.b))-min(vC.r,min(vC.g,vC.b)))));c*=1.-.42*uSnow*step(max(vC.r,max(vC.g,vC.b))-min(vC.r,min(vC.g,vC.b)),.16)*step(vC.r,.75);}   // what lies in the way is seen from afar: it throws light back at night, and a stone is dark on snow
  gl_FragColor=vec4(haze(c,vW),1.);}`;
-export const kitMat = (C, L) => Kit.mat = mat({ vertexShader: V, fragmentShader: F, uniforms: { uCliff: { value: L.cliff.texture }, uNight: { value: C.props.city > 0 ? 1 : 0 }, uSky: { value: [hex(C.sky[3]), hex(C.sky[1])] } } });
+export const kitMat = (C, L) => { Kit.bold = kitOne(C, L, 1); return Kit.mat = kitOne(C, L, 0); };
+const kitOne = (C, L, bold) => mat({ vertexShader: V, fragmentShader: F, uniforms: { uBold: { value: bold }, uCliff: { value: L.cliff.texture }, uNight: { value: C.lit ?? (C.props.city > 0 ? 1 : 0) }, uSky: { value: [hex(C.sky[3]), hex(C.sky[1])] } } });

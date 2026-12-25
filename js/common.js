@@ -22,6 +22,8 @@ export const U = {
   uShade: { value: hex('#4a5fa8') }, uLight: { value: hex('#fff1dc') },
   uSkyT: { value: null },   // the painted sky of this road, for whatever mirrors it
   uWet: { value: .6 }, uWind: { value: 0 },
+  uLampAt: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e4, 0, 0)) }, uLampN: { value: 0 },   // street lamps at night (night.js), the one that throws the shadows first
+  uSnow: { value: 0 }, uAurora: { value: 0 },
   uCut: { value: .5 },   // where a leaf ends: low when the picture has several samples per dot and can blend the edge
   uGlow: { value: new THREE.Vector3() }, uGlowAt: { value: new THREE.Vector3(0, -1e4, 0) },   // the light of a glowing board: colour times strength (0 on the roads below), and where it is
   uUmbra: { value: new THREE.Vector3(.13, .17, .36) },   // the colour of a shadow on the road
@@ -54,7 +56,7 @@ export const DAPPLE = /* glsl */`
 precision highp sampler2DShadow;
 uniform highp sampler2DShadow uSunT0,uSunT1;uniform highp mat4 uSunM0,uSunM1;uniform highp vec4 uSunK;
 // 1: the sun reaches this place in the world. 0: it lies in the shade of leaves, walls, poles or wires
-float dapple(vec3 w){
+float shade1(vec3 w){
  if(uSunK.x<.5)return 1.;
  vec3 p=(uSunM0*vec4(w,1.)).xyz;float m=max(abs(p.x-.5),abs(p.y-.5)),a=1.;
  if(m<.49&&p.z<1.){float r=uSunK.y;a=texture(uSunT0,p)*.16;
@@ -64,6 +66,9 @@ float dapple(vec3 w){
   if(n<.495&&q.z<1.){float r=uSunK.z;b=(texture(uSunT1,q+vec3(r,.4*r,0.))+texture(uSunT1,q+vec3(-r,-.4*r,0.))+texture(uSunT1,q+vec3(-.4*r,r,0.))+texture(uSunT1,q+vec3(.4*r,-r,0.)))*.25;}
   b=mix(b,1.,smoothstep(.40,.49,n));a=mix(a,b,smoothstep(.40,.485,m));}
  return a;}
+// by day the sun is everywhere the same. at night each lamp lights a pool of its own, and only the nearest one throws shadows
+uniform vec4 uLampAt[8];uniform float uLampN;
+float dapple(vec3 w){float a=shade1(w);if(uLampN<.5)return a;float s=0.;for(int i=0;i<8;i++){vec3 d=w-uLampAt[i].xyz;float r=dot(d.xz,d.xz),k=uLampAt[i].w*1.12/(1.+r*.004+r*r*.00055)*smoothstep(1.2,-1.6,d.y);if(i==0)k*=mix(1.,mix(a,1.,smoothstep(150.,420.,r)),uLampN-1.);s+=k;}return s;}
 `;
 // after a fall grass and flowers give way around her, and wherever they stand between her and the eye. 1: untouched, 0: gone
 U.uGap = { value: new THREE.Vector4() };

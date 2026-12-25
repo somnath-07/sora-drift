@@ -78,7 +78,7 @@ export function settle(W, B, wires, s0, s1, r) {
   W.rails ||= [];
   const { path, C } = W, sea = C.id === 'shiosai', out = [], o = {}, end = path.endless ? 1e9 : path.finish + 120; if (s0 < 0 && !path.endless) return out;
   // hamlets: a few hundred metres with houses, then open land again
-  const v = sin(s0 * .0062 + path.ph[1] * 3) + .6 * sin(s0 * .0137 + path.ph[3] * 2), dense = v > .15 ? 1 : v > -.5 ? .45 : .12;
+  const v = sin(s0 * .0062 + path.ph[1] * 3) + .6 * sin(s0 * .0137 + path.ph[3] * 2), dense = (v > .15 ? 1 : v > -.5 ? .45 : .12) * (C.homes ?? 1);
   const stand = (s, u, side) => { const p = path.place(s, u, 0, {}); return at(p.x, p.y, p.z, 0, -path.at(s, {}).h - side * PI / 2, 0); }, clear = (s, u, w, d) => out.every(b => abs(s - b.s) > b.w + w || abs(u - b.u) > b.d + d);
   const house = (s, u, side) => {
     const k = path.curve(s) * side; if (k > .009 || abs(u) + 6 > path.reach(s, side)) return; const H = sea ? CASA(r() * 5 | 0) : MINKA(r() * 4 | 0), w = H.W / 2 + .8, d = H.D / 2 + .8; if (!clear(s, u, w + .5, d) || s - w < s0 || s + w > s1 || s > end) return;

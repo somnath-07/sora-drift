@@ -24,8 +24,8 @@ void main(){float r=length(vQ);
  if(vK>4.5){float a=vE.y,w=.10+.10*a,e=abs(r-(.94-w))/w,n=.75+.25*sin(atan(vQ.y,vQ.x)*5.+vE.z*7.);if(e>1.)discard;float u=(1.-e*e)*n,s=sign((.94-w)-r);gl_FragColor=vec4(mix(uShade*.55+uHaze*.25,vC.rgb,step(0.,s*(vQ.x*uSun.x+vQ.y*uSun.z)/r+.15)),u*vC.a*wetAt(vW));return;}
  if(vK>2.5){float e=.012,h=vK<3.5?thick(vQ,vE.x):mix(thick(vQ,vE.x),thick(vQ,min(vE.x+1.,15.)),vE.w),hx=vK<3.5?thick(vQ+vec2(e*2.,0.),vE.x):mix(thick(vQ+vec2(e*2.,0.),vE.x),thick(vQ+vec2(e*2.,0.),min(vE.x+1.,15.)),vE.w),hy=vK<3.5?thick(vQ+vec2(0.,e*2.),vE.x):mix(thick(vQ+vec2(0.,e*2.),vE.x),thick(vQ+vec2(0.,e*2.),min(vE.x+1.,15.)),vE.w);
   // the older, the thinner: thin places tear open first and only threads and drops are left
-  float cut=.13+.62*vE.y*vE.y,w=max(fwidth(h),.03),a=smoothstep(cut-w,cut+w,h);if(a<.02)discard;vec2 g=vec2(h-hx,h-hy)*9.;vec3 n=normalize(vec3(g,1.));float up=clamp(dot(n.xy,vUp)*.8+.5,0.,1.),rim=1.-smoothstep(cut,cut+.24,h),core=smoothstep(.35,.95,h);
-  vec3 c=mix(mix(uShade*.80+uHaze*.20,mix(uHaze,vec3(.90,.96,1.),.55)*1.04,up),vec3(1.),clamp(.10*core+.50*rim+.60*smoothstep(.62,.92,up),0.,1.));c=mix(c,c*uLight*1.05,.35);gl_FragColor=vec4(min(c,vec3(1.)),a*vC.a*mix(.50,.92,max(rim,core*.7)));return;}
+  float fr=vn(vQ*vec2(8.,17.)+vE.x*7.+vE.z)*.58+vn(vQ*vec2(27.,46.)+vE.x*3.)*.42;h*=mix(1.,.45+1.05*fr,smoothstep(.0,.35,vE.y)*.75+.25);float cut=.13+.62*vE.y*vE.y,w=max(fwidth(h),.03),a=smoothstep(cut-w,cut+w,h);if(a<.02)discard;vec2 g=vec2(h-hx,h-hy)*9.;vec3 n=normalize(vec3(g,1.));float up=clamp(dot(n.xy,vUp)*.8+.5,0.,1.),rim=1.-smoothstep(cut,cut+.24,h),core=smoothstep(.35,.95,h);
+  vec3 c=mix(mix(uShade*.80+uHaze*.20,mix(uHaze,vec3(.90,.96,1.),.55)*1.04,up),vec3(1.),clamp(.10*core+.50*rim+.60*smoothstep(.62,.92,up),0.,1.));c=mix(c,c*uLight*1.05,.35);gl_FragColor=vec4(min(c,vec3(1.)),a*vC.a*clamp(.10+.34*rim*(.5+fr)+.62*smoothstep(.60,.95,up)*fr+.16*core,0.,.86));return;}
  if(vK>1.5){r=length(vec2(vQ.x,vQ.y*(1.1+.5*vQ.x)));if(r>1.||(vQ.x>.72&&abs(vQ.y)<.16))discard;gl_FragColor=vec4(vC.rgb*(vQ.y>0.?1.:.90),vC.a);return;}
  if(vK>.5){float n=vn(vQ*2.2+vC.a*5.+vW.xz);if(r+n*.55>.35+.85*vC.a)discard;gl_FragColor=vec4(vC.rgb*(vQ.y+n*.6>.15?1.:.84),.94);return;}
  // a drop: round, darker inside, a glint on the sunny side
@@ -64,7 +64,7 @@ void main(){vec3 p=position,n=normal;vUv=uv;vP=p;vNo=n;if(aHub>.5){vec3 h=uHub[i
 #endif
 }`;
 const CAR_F = COMMON_F + LIT + /* glsl */`
-varying vec3 vP,vW,vN,vNo;varying vec2 vUv;uniform float uGrow,uGone,uStop;uniform vec3 uTint,uSize;uniform vec4 uLamp;uniform sampler2D uMap,uSkyT;
+varying vec3 vP,vW,vN,vNo;varying vec2 vUv;uniform float uGrow,uGone,uStop,uDark;uniform vec3 uTint,uSize;uniform vec4 uLamp;uniform sampler2D uMap,uSkyT;
 vec3 above(vec3 d,float blur){vec2 q=vec2(atan(d.x,-d.z)/6.2831853,clamp((degrees(asin(clamp(d.y,-1.,1.)))-(${EL0.toFixed(1)}))/${(EL1 - EL0).toFixed(1)},.01,.99));return textureLod(uSkyT,q,blur).rgb;}
 void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec4 tx=texture2D(uMap,vUv);vec3 n=normalize(vN),v=normalize(cameraPosition-vW),b=tx.rgb;float gl=max(0.,tx.a*1.3351-.3351),hi=max(b.r,max(b.g,b.b)),lo=min(b.r,min(b.g,b.b));
  // paint of another colour: on the white coupe everywhere the panels are, on the red one wherever it is red. lamps keep theirs
@@ -99,13 +99,13 @@ void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec4 tx=texture2D
  float nv=abs(dot(n,v)),k=dapple(vW+n*.07)*smoothstep(-.02,.10,dot(n,uSun));vec3 c=film(lit(lin(b*mix(1.,.9,step(.8,hi))),n,k,mix(.30,1.,smoothstep(.05,.62,vP.y))*mix(.6,1.,smoothstep(-.8,.3,n.y))));
  vec3 r=reflect(-v,n);float fr=.04+.96*pow(max(0.,1.-nv),4.);vec3 env=r.y>-.05?above(r,3.2-1.6*glass):mix(uShade*.55,uHaze*.6,.4);float shine=mix(.30,1.,smoothstep(.25,.60,gl));
  c=mix(c,env,clamp((fr*.85+.05)*shine*(1.-glass)+glass*(.34+.62*fr),0.,.92));float s=max(dot(r,uSun),0.);c+=uLight*(smoothstep(.990,.9985,s)*1.1+pow(s,60.)*.22)*shine*k;
- c+=vec3(1.,.16,.10)*lamp*(.12+uStop*.75)+uLight*clear*.22;
+ c+=vec3(1.,.16,.10)*lamp*(.12+uStop*.75)+uLight*clear*.22+uDark*(vec3(1.7,1.5,1.2)*clear+vec3(1.,.10,.06)*lamp*.9);
  if(uGrow>0.)c=b*uShade*.34;gl_FragColor=vec4(haze(c,vW),ga);}`;
 const LAMPS = { hatch: [.46, .76, .66, .88], coupe: [.42, .74, .66, .80], taxi: [.50, .80, .74, .95], camper: [.60, .76, .74, .98], truck: [.46, .70, .47, .575] };   // where the brake lamps sit: across from, to, up from, to, in metres
 const PAINTS = { coupe: ['#fff6e4', '#f3c25c', '#86c7d6', '#ef8b78'], hatch: ['#e2524e', '#f0b23e', '#3f86c4', '#e9e6dc'] };
 export class Things {
   constructor(game, path) {
-    this.game = game; this.path = path; this.group = new THREE.Group(); this.ground = { value: new THREE.Vector4() }; this.solid = sunny.on ? Kit.mat : paint(.1); this.line = ink(.006); this.plain = castMat(); this.shade = shadowMat(`${FLAT_V}void main(){vec4 w=modelMatrix*vec4(position,1.);gl_Position=flatten(w.xyz);}`, { uGround: this.ground }, .58); this.fine = [];
+    this.game = game; this.path = path; this.group = new THREE.Group(); this.ground = { value: new THREE.Vector4() }; this.solid = sunny.on ? Kit.bold : paint(.1); this.line = ink(.006); this.plain = castMat(); this.shade = shadowMat(`${FLAT_V}void main(){vec4 w=modelMatrix*vec4(position,1.);gl_Position=flatten(w.xyz);}`, { uGround: this.ground }, .58); this.fine = [];
     this.cars = game.cars.map(c => {
       const k = KINDS[c.kind].n, S = SHOP[k], own = PAINTS[k], u = { uHub: { value: S.hubs }, uSpin: { value: 0 }, uNod: { value: 0 }, uStop: { value: 0 }, uGone: { value: 0 }, uMap: { value: S.map }, uLamp: { value: new THREE.Vector4(...(LAMPS[k] || [0, 0, 0, 0])) }, uTint: { value: hex(own ? own[c.tint * own.length | 0] : '#ffffff') }, uSize: { value: new THREE.Vector3(S.d.wide, S.d.high, S.d.len) }, uGround: this.ground }, defs = { TINT: k === 'coupe' ? 1 : k === 'hatch' ? 2 : 0 }; defs.LAMPZ = k === 'truck' ? '.485' : '.36'; if (k !== 'hatch') defs.DARKGLASS = 1; if (k === 'taxi') defs.TAXI = 1; if (k === 'truck') defs.PANE = 1;
       const sm = shadowMat(CAR_V, { ...u, uGrow: { value: 0 } }, .58); sm.defines = { FLAT: 1 }; const m = this.model(S.g, mat({ vertexShader: CAR_V, fragmentShader: CAR_F, side: THREE.DoubleSide, defines: defs, uniforms: { ...u, uGrow: { value: 0 } } }), mat({ vertexShader: CAR_V, fragmentShader: CAR_F, side: THREE.BackSide, defines: defs, uniforms: { ...u, uGrow: { value: .004 } } }), sm); m.visible = false; m.u = u; m.shared = true; if (sunny.on) m.add(under(S.d.wide, S.d.len, .80, u.uGone)); return m; });

@@ -7,6 +7,8 @@ Object.assign(U, { uKey: { value: new THREE.Vector3(1, 1, 1) }, uAmb: { value: n
 const LANDS = {
   ameagari: { key: ['#fff0d2', 2.75], amb: ['#93a9cc', .78], bnc: ['#7d8a52', .30], exp: 1.0, far: [1.35, .9, .10] },
   hanagumo: { key: ['#ffbf9c', 2.15], amb: ['#8d84de', 1.12], bnc: ['#8c6a9e', .40], exp: 1.05, far: [1.25, .8, .45], low: 23 },
+  yozora: { key: ['#ff9d4a', 5.2], amb: ['#3f66b8', .62], bnc: ['#2c4a86', .30], exp: 1.05, far: [1.2, .7, 0] },
+  yukiakari: { key: ['#ffd3a4', 2.55], amb: ['#86a4e2', .98], bnc: ['#b7c4e6', .62], exp: 1.0, far: [1.25, .8, .35], low: 21 },
   shiosai: { key: ['#fff4dd', 3.00], amb: ['#90a9cf', .76], bnc: ['#86905c', .30], exp: 1.0, far: [1.4, .9, .08] },
 };
 export const sunny = { on: false };   // whether the road that is loaded now is lit by this file
@@ -18,7 +20,7 @@ export function relight(c) {
 }
 // the sums everything on the land shares
 export const LIT = /* glsl */`
-uniform vec3 uKey,uAmb,uBnc;uniform float uExp;
+uniform vec3 uKey,uAmb,uBnc;uniform float uExp,uSnow;const vec3 SNOW=vec3(.74,.80,.89);
 vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
 // back to the display: a soft shoulder for what is bright, a little weight in what is dark
 vec3 film(vec3 x){x=max(x*uExp,0.);x=(x*(2.2*x+.06))/(x*(2.05*x+.75)+.10);return pow(clamp(x,0.,1.),vec3(1./2.2));}

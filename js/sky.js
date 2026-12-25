@@ -1,6 +1,7 @@
 // The painted sky. Clouds are piled up out of thousands of round puffs, shaded in five flat tones, and laid once
 // into a picture that goes all the way round, with the mountains and the sea below them.
 import { THREE, U, NOISE, rng, mix, clamp, sin, cos, PI, D2R, hex, mat, COMMON_F } from './common.js';
+import { AURORA } from './aurora.js';
 export const EL0 = -16, EL1 = 74;    // from how far below the horizon to how high the picture reaches, degrees
 
 const PUFF_V = /* glsl */`
@@ -153,10 +154,10 @@ export function bakeSky(R, C, width) {
 // the sky as it is seen: each pixel looks up its direction in the picture
 export function skyMesh() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, uniforms: { uSky: { value: null }, uInv: { value: new THREE.Matrix4() } },
+    depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, uniforms: { uNoise: U.uNoise ||= { value: null }, uTime: U.uTime, uAurora: U.uAurora, uSky: { value: null }, uInv: { value: new THREE.Matrix4() } },
     vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,.99999,1.);}',
-    fragmentShader: `precision highp float;varying vec2 vP;uniform sampler2D uSky;uniform mat4 uInv;void main(){vec4 a=uInv*vec4(vP,-1.,1.),b=uInv*vec4(vP,1.,1.);vec3 d=normalize(b.xyz/b.w-a.xyz/a.w);
+    fragmentShader: `precision highp float;varying vec2 vP;uniform sampler2D uSky;uniform mat4 uInv;${AURORA}void main(){vec4 a=uInv*vec4(vP,-1.,1.),b=uInv*vec4(vP,1.,1.);vec3 d=normalize(b.xyz/b.w-a.xyz/a.w);
      float az=atan(d.x,-d.z)/6.2831853,el=degrees(asin(clamp(d.y,-1.,1.)));vec2 uv=vec2(az,clamp((el-(${EL0.toFixed(1)}))/${(EL1 - EL0).toFixed(1)},.002,.998));
-     vec2 dx=dFdx(uv),dy=dFdy(uv);dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);gl_FragColor=vec4(textureGrad(uSky,uv,dx,dy).rgb,1.);}` }));
+     vec2 dx=dFdx(uv),dy=dFdy(uv);dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);vec3 c=textureGrad(uSky,uv,dx,dy).rgb;if(uAurora>.01){float a=az*360.;vec3 k=aurora(a<0.?a+360.:a,el);c=1.-(1.-c)*(1.-clamp(k,0.,1.));}gl_FragColor=vec4(c,1.);}` }));
   m.frustumCulled = false; m.renderOrder = 50; return m;
 }

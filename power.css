@@ -13,12 +13,12 @@ body[data-sky] #power{display:block}
 @media (pointer:coarse) and (max-width:480px){#power{width:18.5vw;bottom:calc(16px + var(--safe) + 18.5vw + 18px);right:10px}}
 @media (max-height:480px){#power{width:72px;bottom:calc(10px + var(--safe) + 92px)}}
 @media (prefers-reduced-motion:reduce){#power.full{animation:none}}
-/* four roads: one row where there is room, two by two on a phone held upright */
-#roads{max-width:min(960px,60vw)}
+/* six roads: three beside three, two beside two on a phone held upright */
+#roads{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:min(860px,58vw)}#roads button{padding:10px 14px 9px}#roads i{white-space:nowrap}
 @media (max-width:1240px) and (min-width:701px){#roads{gap:10px}#roads button{padding:12px 12px 11px}#roads i{font-size:clamp(17px,2.25vw,28px);white-space:nowrap}#roads b{font-size:15px}#roads span{font-size:13px}}
 @media (max-aspect-ratio:11/10){#roads{max-width:none}}
-@media (max-width:700px) and (min-height:481px){#roads{display:grid;grid-template-columns:1fr 1fr;gap:8px}#roads button{padding:9px 12px 8px}#roads i{font-size:min(5.6vw,25px)}}
-@media (max-height:480px) and (min-width:560px){#roads{max-width:64vw;gap:8px}#roads button{padding:8px 10px}#roads i{font-size:clamp(14px,2.35vw,21px);white-space:nowrap}#roads b{font-size:13px;white-space:nowrap}}
+@media (max-width:700px) and (min-height:481px){#roads{display:grid;grid-template-columns:1fr 1fr;gap:7px}#roads button{padding:7px 11px 6px}#roads i{font-size:min(5.2vw,22px)}}
+@media (max-height:480px) and (min-width:560px){#roads{max-width:60vw;gap:6px}#roads button{padding:5px 9px;border-radius:12px}#roads i{font-size:clamp(13px,2vw,18px);line-height:1.15}#roads span{display:none}#roads b{font-size:13px;white-space:nowrap}}
 
 /* the two powers, named in the row of keys on the sky road only */
 .sky{display:none}body[data-sky] .sky{display:inline}#tip .sky{-webkit-text-stroke:0;font-weight:inherit}
@@ -26,3 +26,7 @@ body[data-sky] #power{display:block}
 /* in the air she fills the upper half: words stand below her. on a phone held upright they do so all along the sky road */
 body[data-fly] #pop{top:auto;bottom:15vh}
 @media (max-aspect-ratio:11/10){body[data-sky] #pop{top:64vh;bottom:auto}}
+
+/* low windows, as on a small laptop: everything stays in reach */
+@media (max-height:720px) and (min-height:481px) and (min-width:701px){.title h1{font-size:clamp(44px,10.5vh,76px);max-width:none;white-space:nowrap}.say{font-size:16px}#modes{margin-bottom:9px}#roads{gap:8px}#roads button{padding:7px 12px 6px}#roads i{font-size:19px;line-height:1.2}#roads b{font-size:14px}#roads span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#title .row{margin-top:12px}}
+@media (max-height:590px) and (min-height:481px) and (min-width:701px){.say,#modes span,#roads span:not(.best){display:none}}

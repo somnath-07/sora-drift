@@ -1,6 +1,6 @@
 // The land the road runs through: asphalt under rainwater, grass banks, poles and wires, rails, signs and the finish gate.
 import { THREE, at, rng, clamp, sin, abs, max, min, floor, PI } from './common.js';
-import { RHW, START, GATE, SPAN } from './path.js';
+import { RHW, START, GATE, SPAN, HEAP } from './path.js';
 import { roadMat, landMat } from './ground.js';
 import { caster, castMat, around } from './light.js';
 import { Kit, kitMat } from './kit.js';
@@ -9,16 +9,17 @@ import { grassMat, sow, thin } from './grass.js';
 import { wireMat, wireGeo } from './wires.js';
 import { furnish } from './roadside.js';
 import { settle } from './houses.js';
-const FLOWERS = { ameagari: { n: 7, k: ['daisy', 'daisy', 'rape', 'cosmos'] }, hanagumo: { n: 3, k: ['daisy', 'rape', 'cosmos'] }, shiosai: { n: 7, k: ['plume', 'plume', 'daisy', 'cosmos', 'rape'] } };
+const FLOWERS = { ameagari: { n: 7, k: ['daisy', 'daisy', 'rape', 'cosmos'] }, hanagumo: { n: 3, k: ['daisy', 'rape', 'cosmos'] }, yozora: { n: 2, k: ['plume', 'cosmos'] }, yukiakari: { n: 0, k: ['plume'] }, shiosai: { n: 7, k: ['plume', 'plume', 'daisy', 'cosmos', 'rape'] } };
+const TRUNK = { tree: .034, sakura: .040, pine: .030 };   // how thick a trunk is, for one metre of height
 const CH = 100;     // the land is cut into pieces this long, and only those near the rider are drawn
 // on a road without an end the brush strokes along the asphalt are counted anew at every measuring point. the seam lies under a gate, and the dashes run on across it
 const zero = s => floor(max(0, floor(s / SPAN)) * SPAN / 5.2) * 5.2;
 
-function strip(path, s0, s1, ds, cols, side, z = 0) {
+function strip(path, s0, s1, ds, cols, side, z = 0, lift = null) {
   const P = [], N = [], R = [], I = [], rows = Math.round((s1 - s0) / ds) + 1, n = cols.length, o = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), q = {};
   for (let r = 0; r < rows; r++) { const s = s0 + r * ds, lim = side ? path.reach(s, side) : 99; for (let c = 0; c < n; c++) {
-    let u = cols[c]; if (side) u = side * min(u, max(lim, RHW + .45 + c * .05)); path.place(s, u, 0, o); P.push(o.x, o.y, o.z); R.push(u, s - z);
-    path.place(s, u + .3, 0, q); a.set(q.x - o.x, q.y - o.y, q.z - o.z); path.place(s + .4, u, 0, q); b.set(q.x - o.x, q.y - o.y, q.z - o.z); a.cross(b).normalize(); if (a.y < 0) a.negate(); N.push(a.x, a.y, a.z); } }
+    let u = cols[c]; if (side) u = side * min(u, max(lim, RHW + .45 + c * .05)); path.place(s, u, lift ? lift(s, u) : 0, o); P.push(o.x, o.y, o.z); R.push(u, s - z);
+    path.place(s, u + (lift ? .08 : .3), lift ? lift(s, u + .08) : 0, q); a.set(q.x - o.x, q.y - o.y, q.z - o.z); path.place(s + .4, u, lift ? lift(s + .4, u) : 0, q); b.set(q.x - o.x, q.y - o.y, q.z - o.z); a.cross(b).normalize(); if (a.y < 0) a.negate(); N.push(a.x, a.y, a.z); } }
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < n - 1; c++) { const k = r * n + c; I.push(k, k + 1, k + n, k + 1, k + n + 1, k + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(R, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
@@ -35,11 +36,12 @@ export class World {
     const roadCols = [-4.35, -RHW, -2.6, -1.3, 0, 1.3, 2.6, RHW, 4.35], landCols = [4.35, 4.6, 4.95, 5.5, 6.3, 7.5, 9, 11, 14, 18, 23, 30, 40, 54, 70];
     const s1 = s0 + CH, G = new THREE.Group(), o = {}, road = new THREE.Mesh(strip(path, s0, s1, 2, roadCols, 0, z), this.roadMat); road.renderOrder = 10; G.add(road); road.userData.road = 1;
     for (const side of [-1, 1]) { const m = new THREE.Mesh(strip(path, s0, s1, 2, landCols, side, z), this.landMat); G.add(m); yield; }
+    if (C.snow) for (const side of [-1, 1]) { G.add(new THREE.Mesh(strip(path, s0, s1, 1, [4.22, 4.36, 4.55, 4.8, 5.05, 5.35, 5.75, 6.3], side, z, HEAP), this.landMat)); yield; }
     const g = yield* sow(path, C, s0, CH, rng(r() * 1e9), lite), tm = new THREE.Mesh(around(g, 'aAt', 2), this.grass); tm.userData.fine = 1; G.add(tm); G.userData.grass = g; yield;
     // where houses stand, nothing else may grow
     const B = new Kit(), W = [], built = settle(this, B, W, s0, s1, r), free = (s, u, m) => built.every(b => abs(s - b.s) > b.w + m || abs(u - b.u) > b.d + m); G.userData.built = built; yield;
     // plants
-    const list = [], put = (kind, s, u, size, wide = 1) => { if (abs(u) > path.reach(s, Math.sign(u)) - 1 || !free(s, u, kind === 'bush' || kind === 'ball' ? .9 : 1.6)) return; path.place(s, u, 0, o); list.push({ kind, at: [o.x, o.y, o.z], size, wide, turn: r() * 6.283 }); };
+    const list = [], solid = G.userData.solid = [], put = (kind, s, u, size, wide = 1) => { if (abs(u) > path.reach(s, Math.sign(u)) - 1 || !free(s, u, kind === 'bush' || kind === 'ball' ? .9 : 1.6)) return; path.place(s, u, 0, o); list.push({ kind, at: [o.x, o.y, o.z], size, wide, turn: r() * 6.283 }); if (TRUNK[kind]) solid.push({ s, u, r: TRUNK[kind] * size }); };
     const few = (n, f) => { const c = n * CH / 100; for (let i = 0; i < Math.floor(c) + (r() < c % 1 ? 1 : 0); i++) f(s0 + r() * CH); };
     const wild = P.flowers > .9 ? .5 : P.flowers > .4 ? .12 : 0, bushy = (s, u, a, b, w) => put(r() < wild && abs(u) < 14 ? 'ball' : 'bush', s, u, a + r() * b, w * (.85 + .4 * r()));
     few(15 * P.bush, s => bushy(s, -(8 + r() * 9), 1.7, 1.5, 1.2)); few(20 * P.bush, s => bushy(s, -(15 + r() * 26), 2.4, 2.4, 1.3)); few(13 * P.bush, s => bushy(s, -(6.1 + r() * 3), .7, .7, 1.2));
