@@ -45,5 +45,6 @@
 <p id="say" role="status"></p>
 <div id="load"><p lang="ja">空ドリフト</p><div><i id="bar"></i></div><span id="loadt">Mixing the paint</span></div>
 <script type="module">const t=document.getElementById('loadt'),sorry=()=>{let g=null;try{g=document.createElement('canvas').getContext('webgl2')}catch(_){}t.textContent=g?'Part of the game did not arrive. Please load the page again.':'The game could not start. It needs a browser with WebGL 2: try the newest Chrome, Safari, Firefox or Edge.'},w=setTimeout(sorry,25000);import('./js/main.js').then(()=>clearTimeout(w)).catch(e=>{clearTimeout(w);console.error(e);sorry()})</script>
+<script type="module" src="js/track.js"></script>
 </body>
 </html>
