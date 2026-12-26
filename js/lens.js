@@ -12,13 +12,16 @@ const UP = HEAD + `uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uK;voi
 // from every place in the picture a look towards the sun: how much of the way is open sky
 const SHAFT = HEAD + `uniform sampler2D uZ;uniform vec3 uAt;uniform float uAsp;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec2 d=(uAt.xy-vUv);float j=h(gl_FragCoord.xy),s=0.;for(int i=0;i<18;i++){vec2 q=vUv+d*(float(i)+j)/18.*.96;vec2 e=(q-uAt.xy)*vec2(uAsp,1.);s+=step(.99999,texture2D(uZ,clamp(q,.001,.999)).r)*exp(-dot(e,e)*7.);}gl_FragColor=vec4(vec3(s/18.*uAt.z),1.);}`;
-const FILM = HEAD + /* glsl */`uniform sampler2D uT,uB,uZ,uS;uniform mat4 uBack;uniform vec4 uMe[2],uFar;uniform vec2 uMeD;uniform vec3 uVeil,uSunC;uniform float uShut,uRush,uTime,uFlash,uAsp,uGrade;
+const FILM = HEAD + /* glsl */`uniform sampler2D uT,uB,uZ,uS;uniform mat4 uBack;uniform vec4 uMe[2],uFar;uniform vec2 uMeD,uDot;uniform vec3 uVeil,uSunC;uniform float uShut,uRush,uTime,uFlash,uAsp,uGrade;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float far(float z){return uFar.x*uFar.y/(uFar.y-z*(uFar.y-uFar.x));}
 // 1 on the skaters: inside the oval round their bodies and as far away as they are. they are never smeared, and nothing is smeared over from them
 float body(vec2 p,float z){float m=0.;for(int i=0;i<2;i++){vec2 e=(p-uMe[i].xy)/uMe[i].zw;e*=e;float l=dot(e,e);if(l<1.7)m=max(m,smoothstep(1.7,1.,l)*smoothstep(uMeD[i]*.16+1.5,uMeD[i]*.10+.9,abs(far(z)-uMeD[i])));}return m;}
 bool close(vec2 p){vec4 a=(p.xyxy-vec4(uMe[0].xy,uMe[1].xy))/vec4(uMe[0].zw,uMe[1].zw);a*=a;a*=a;return min(a.x+a.y,a.z+a.w)<1.7;}
 void main(){vec2 q=vUv-.5;float z=texture2D(uZ,vUv).r;vec3 c=texture2D(uT,vUv).rgb;
+#ifdef CRISP
+ {vec3 n=texture2D(uT,vUv+vec2(0.,uDot.y)).rgb,s=texture2D(uT,vUv-vec2(0.,uDot.y)).rgb,e=texture2D(uT,vUv+vec2(uDot.x,0.)).rgb,w=texture2D(uT,vUv-vec2(uDot.x,0.)).rgb;c=clamp(c+(c*4.-n-s-e-w)*.16,min(c,min(min(n,s),min(e,w))),max(c,max(max(n,s),max(e,w))));}
+#endif
  if(uShut>0.){vec4 p=uBack*vec4(vec3(vUv,z)*2.-1.,1.);vec2 v=p.w>.05?(vUv-(p.xy/p.w*.5+.5))*uShut:vec2(0.);float r=length(q*vec2(uAsp,1.));v*=smoothstep(.16,.86,r)*(1.-body(vUv,z))*(z<.99999?1.:.45);float l=length(v*vec2(uAsp,1.));v*=min(1.,.058/max(l,1e-5));
   if(l>.0016){float j=h(gl_FragCoord.xy)-.5,k=1.;for(int i=-TAPS;i<=TAPS;i++){if(i==0)continue;vec2 a=clamp(vUv+v*(float(i)+j)/float(TAPS)*.5,.001,.999);float w=close(a)?1.-body(a,texture2D(uZ,a).r):1.;c+=texture2D(uT,a).rgb*w;k+=w;}c/=k;}}
  // a little more depth in the land. the sky stays as it was painted
@@ -32,7 +35,7 @@ export class Lens {
   constructor(R, lite, still) {
     this.R = R; this.lite = lite; this.still = still; this.q = new THREE.Scene(); this.B = []; this.had = false; this.t = -1; this.old = new THREE.Matrix4(); this.now = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.v = new THREE.Vector4(); this.sunV = new THREE.Vector3(); this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.bright = full(BRIGHT, uni({ uT: null, uZ: null, uPx: v2() })); this.down = full(DOWN, uni({ uT: null, uPx: v2() })); this.up = full(UP, uni({ uT: null, uB: null, uPx: v2(), uK: 1 })); this.shaft = full(SHAFT, uni({ uZ: null, uAt: new THREE.Vector3(), uAsp: 1 }));
-    this.film = full(FILM, { ...uni({ uT: null, uB: null, uZ: null, uS: this.black, uBack: new THREE.Matrix4(), uMe: [new THREE.Vector4(-9, -9, 1, 1), new THREE.Vector4(-9, -9, 1, 1)], uMeD: v2(), uFar: new THREE.Vector4(), uVeil: new THREE.Color(1, 1, 1), uSunC: new THREE.Color(1, .8, .5), uShut: 0, uRush: 0, uFlash: 0, uAsp: 1, uGrade: 1 }), uTime: U.uTime }, { defines: { TAPS: lite ? 2 : 4 } }); this.u = this.film.material.uniforms;
+    this.film = full(FILM, { ...uni({ uT: null, uB: null, uZ: null, uS: this.black, uBack: new THREE.Matrix4(), uMe: [new THREE.Vector4(-9, -9, 1, 1), new THREE.Vector4(-9, -9, 1, 1)], uMeD: v2(), uDot: v2(), uFar: new THREE.Vector4(), uVeil: new THREE.Color(1, 1, 1), uSunC: new THREE.Color(1, .8, .5), uShut: 0, uRush: 0, uFlash: 0, uAsp: 1, uGrade: 1 }), uTime: U.uTime }, { defines: lite ? { TAPS: 3, CRISP: 1 } : { TAPS: 4 } }); this.u = this.film.material.uniforms;
   }
   // the picture everything is drawn into. its depth is kept, for the smear
   target(W, H, samples) { const z = new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type); z.format = THREE.DepthStencilFormat; z.minFilter = z.magFilter = THREE.NearestFilter; return new THREE.WebGLRenderTarget(W, H, { samples, stencilBuffer: true, depthBuffer: true, depthTexture: z }); }
@@ -53,7 +56,7 @@ export class Lens {
     // the sun itself, if it is in the picture or close to it
     const c = o.course, g = c.glow?.[1] || 0, a = c.sunAz * D2R, e = c.sunEl * D2R, s = this.v.set(sin(a) * cos(e), sin(e), -cos(a) * cos(e), 0).applyMatrix4(this.now), x = s.x / s.w * .5 + .5, y = s.y / s.w * .5 + .5, k = s.w > 0 && !c.dark ? max(0, 1 - max(abs(x - .5) - .5, abs(y - .5) - .5, 0) * 1.6) * (.10 + .32 * g) : 0;
     if (k > .01) { this.shaft.material.uniforms.uAt.value.set(x, y, k); this.pass(this.shaft, this.S, { uZ: z }); u.uS.value = this.S.texture; u.uSunC.value.set(c.light).lerp(WARM, .35 * g); } else u.uS.value = this.black;
-    u.uVeil.value.copy(o.veil); this.pass(this.film, null, { uT: main.texture, uZ: z, uB: last.texture, uRush: o.rush, uFlash: o.flash });
+    u.uVeil.value.copy(o.veil); u.uDot.value.set(1 / main.width, 1 / main.height); this.pass(this.film, null, { uT: main.texture, uZ: z, uB: last.texture, uRush: o.rush, uFlash: o.flash });
   }
 }
 const WARM = new THREE.Color('#ffb060');

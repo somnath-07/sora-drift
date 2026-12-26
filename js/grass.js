@@ -3,6 +3,7 @@ import { THREE, U, COMMON_F, DAPPLE, GAP, mat, hex, rng, sin, cos, abs, max, min
 import { LIT } from './light.js';
 import { GROUND } from './ground.js';
 import { RHW } from './path.js';
+import { stage } from './stage.js';
 // one tuft: thirteen blades of two bends each
 const BLADES = 13;
 const tuft = (() => { const P = [], Q = [], I = [], r = rng(3); for (let i = 0; i < BLADES; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * .24, x = cos(a) * d, z = sin(a) * d, f = r() * 6.283, h = .55 + .55 * r(), lx = cos(a + (r() - .5)) * (.18 + .34 * r()), k = P.length / 3, sd = r(); for (const [e, t] of [[-1, 0], [1, 0], [-.8, .5], [.8, .5], [0, 1]]) { P.push(x, t * h, z); Q.push(cos(f) * e, sin(f) * e, lx * t * t, sd); } I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); } return { P, Q, I }; })();
@@ -40,4 +41,4 @@ export function* sow(path, C, s0, len, r, lite) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tuft.P, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(tuft.Q, 4)); g.setIndex(tuft.I); g.setAttribute('aAt', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aHow', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n; g.userData.all = n; return g;
 }
 // further away fewer tufts have to do
-export const thin = (g, d) => { g.instanceCount = Math.round(g.userData.all * (d < 45 ? 1 : d < 120 ? .5 : d < 220 ? .22 : .10)); };
+export const thin = (g, d) => { g.instanceCount = Math.round(g.userData.all * (stage.q?.().grass ?? 1) * (d < 45 ? 1 : d < 120 ? .5 : d < 220 ? .22 : .10)); };

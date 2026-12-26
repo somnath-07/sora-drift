@@ -1,0 +1,40 @@
+/* the game on a phone or a tablet: only read where a finger does the pointing */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#touch{position:fixed;inset:0;display:none;touch-action:none}.ride #touch{display:block}.held #touch,.held #thumbs{display:none}
+#thumbs{display:none;position:fixed;left:0;right:0;bottom:0;justify-content:space-between;align-items:flex-end;padding:0 max(18px,env(safe-area-inset-right,0px)) calc(18px + var(--safe)) max(18px,env(safe-area-inset-left,0px));pointer-events:none;--big:clamp(84px,24vmin,112px)}.ride #thumbs{display:flex}
+#thumbs .l{display:flex;flex-direction:column;align-items:flex-start;gap:12px}#thumbs button{pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#drift,#gas{width:var(--big);height:var(--big);border-radius:50%;border:3px solid #fffdf6b3;background:#14235a80;transition:transform .12s,background .12s,color .12s}
+#drift{font:400 18px/1 "Dela Gothic One",sans-serif;background:#ffc531d9;color:var(--ink);border-color:#fffdf6}#drift.on{background:var(--paper);transform:scale(.93)}
+/* the right thumb: hold for speed, flick up to jump */
+#gas{position:relative;display:grid;place-content:center;justify-items:center;opacity:.85}#gas b{font:400 17px/1.05 "Dela Gothic One",sans-serif}#gas span{font-size:13px;line-height:1.2}#gas.on{background:var(--paper);color:var(--ink);transform:scale(.93)}
+#gas i{position:absolute;left:50%;bottom:calc(100% + 12px);width:22px;height:22px;margin-left:-11px;border:solid var(--paper);border-width:5px 0 0 5px;border-radius:4px 0 0 0;transform:rotate(45deg);filter:drop-shadow(0 0 1.5px #14235a) drop-shadow(0 0 1.5px #14235a)}#gas i::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border:inherit;border-radius:inherit;opacity:.6}#gas.up i{animation:flick .3s}
+@keyframes flick{50%{transform:translateY(-16px) rotate(45deg)}}
+#arrows{display:none;gap:10px}[data-steer=arrows] #arrows{display:flex}#arrows button{width:calc(var(--big)*.82);height:calc(var(--big)*.82);border-radius:50%;border:3px solid #fffdf6b3;background:#14235a80;font-size:28px}#arrows button.on{background:var(--paper);color:var(--ink)}
+[data-steer=arrows] #thumbs .l{flex-direction:column-reverse}
+/* a thumb that lands on a number still counts */
+.ride .hud:not(#pz){pointer-events:none}
+/* numbers: at the two sides, small, out of the way of the road */
+#clock b{font-size:26px}#clock span{font-size:14px}#kmh{font-size:38px}#speed span{font-size:15px}#pts{font-size:24px}#mult{font-size:22px}
+:root{--map:clamp(96px,17vh,150px)}#map{height:var(--map)}#pz{width:48px;height:48px}
+/* the ring of light: under the left thumb, above the button */
+#power{left:max(18px,env(safe-area-inset-left,0px));right:auto;width:78px;bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px) + 16px);z-index:1}[data-steer=arrows] #power{bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px)*1.82 + 28px)}
+/* how to ride */
+#how{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(14px + var(--safe)) max(14px,env(safe-area-inset-left,0px));background:#14235a99;transition:opacity .25s}#how.off{opacity:0;visibility:hidden;pointer-events:none}
+#how>div{width:min(420px,100%);max-height:100%;overflow:auto;padding:20px;border-radius:22px;border:3px solid var(--ink);background:#14235af2}#how h2{font:400 28px/1.1 "Dela Gothic One",sans-serif;margin-bottom:14px}#how ul{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:10px}
+#how li{display:grid;grid-template-columns:52px 1fr;column-gap:14px;align-items:center;padding:9px 12px;border-radius:14px;background:#fffdf61c}#how li b{font:400 18px/1.15 "Dela Gothic One",sans-serif;align-self:end}#how li span{grid-column:2;font-size:15px;line-height:1.25;align-self:start}#how .main{width:100%}
+#how li i{grid-row:1/3;position:relative;width:52px;height:40px;border:3px solid var(--paper);border-radius:8px;overflow:hidden}#how .tilt i{animation:tilt 2.2s ease-in-out infinite;width:44px;height:30px;margin:0 4px}#how .push i::after,#how .slide i::after{content:"";position:absolute;top:0;bottom:0;width:50%;background:var(--sun);animation:press 1.6s ease-in-out infinite}#how .push i::after{right:0}#how .slide i::after{left:0}
+#how .up i::after{content:"";position:absolute;right:7px;bottom:4px;width:12px;height:12px;border-radius:50%;background:var(--sun);animation:swipe 1.4s ease-in infinite}
+@keyframes tilt{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}@keyframes press{0%,100%{opacity:.25}50%{opacity:1}}@keyframes swipe{0%{transform:none;opacity:0}25%{opacity:1}80%,100%{transform:translateY(-18px);opacity:0}}
+@media (max-height:480px){#how>div{width:min(680px,100%);padding:14px 18px}#how ul{grid-template-columns:1fr 1fr;margin-bottom:12px}#how h2{font-size:22px;margin-bottom:10px}
+#clock b{font-size:22px}#kmh{font-size:32px}:root{--map:92px}#speed{top:calc(var(--top) + 58px)}#power{width:64px}}
+@media (prefers-reduced-motion:reduce){#how i,#how i::after{animation:none!important;opacity:1}}
+/* the menu's buttons: all in reach on a small screen, upright or on its side */
+#title .row .plain{padding:0 12px;min-height:44px;white-space:nowrap}
+@media (max-width:480px){#title .row{gap:9px 8px}#title .row>button:not(.main){font-size:14px;padding-left:12px;padding-right:12px}#title .row .plain{padding:0 10px;font-size:13px}}
+@media (max-height:480px) and (orientation:landscape){#title{padding-bottom:calc(14px + var(--safe))}#title .row{flex-wrap:nowrap;gap:8px}#title .row>button{white-space:nowrap;flex:0 0 auto}#title .row .main{font-size:18px}#title .row>button:not(.main){font-size:14px;padding-left:12px;padding-right:12px}#title .row .plain{font-size:13px;padding:0 9px}}
+/* sound and steering live in the top corner, out of the way of the rest */
+#title #snd,#title .steerb{position:absolute!important;top:max(20px,calc(env(safe-area-inset-top,0px) + 8px));right:max(20px,env(safe-area-inset-right,0px))}#title .steerb{margin-top:52px}
+@media (orientation:landscape){#title .steerb{margin:0 104px 0 0}}
+@media (max-height:480px) and (orientation:landscape){#power,[data-steer=arrows] #power{left:calc(max(18px,env(safe-area-inset-left,0px)) + clamp(84px,24vmin,112px) + 14px);bottom:calc(18px + var(--safe) + 10px)}[data-steer=arrows] #power{bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px)*.82 + 22px)}#shop .who{min-width:0;gap:5px}#shop .who button{min-width:0;padding-left:8px;padding-right:8px}}
+@media (max-width:360px) and (max-height:620px){#modes span{display:none}}
+@media (max-height:520px) and (max-width:700px) and (orientation:landscape){#shop .who button{flex-flow:column!important;gap:0!important;line-height:1.1}#shop .who button *{font-size:13px}#shop .tabs button{white-space:nowrap;padding:0 4px;font-size:13px}#shop .tabs{overflow-x:auto}}

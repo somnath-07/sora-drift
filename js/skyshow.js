@@ -10,7 +10,11 @@ const DOWN = HEAD + 'void main(){vec3 c=texture2D(uT,vUv+uPx*vec2(.5,.5)).rgb+te
 const RAYS = HEAD + 'uniform vec3 uSunP;uniform float uAsp;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){vec2 d=(uSunP.xy-vUv)*.86/22.;vec2 q=vUv+d*h(gl_FragCoord.xy);float w=1.,s=0.,n=0.;for(int i=0;i<22;i++){vec3 c=texture2D(uT,clamp(q,.002,.998)).rgb;float l=dot(c,vec3(.5,.45,.05));s+=smoothstep(.62,.98,l)*w;n+=w;w*=.965;q+=d;}float r=length((vUv-uSunP.xy)*vec2(uAsp,1.));gl_FragColor=vec4(vec3(s/n*uSunP.z*smoothstep(1.7,.15,r)),1.);}';
 const LAST = /* glsl */`precision highp float;varying vec2 vUv;uniform sampler2D uT,uA,uB,uC,uR;uniform vec3 uSunP,uVeil;uniform float uRush,uSurge,uFlash,uAsp,uTime;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){vec2 q=vUv-.5;vec3 c=min(texture2D(uT,vUv).rgb,vec3(1.));vec3 g=texture2D(uA,vUv).rgb*.55+texture2D(uB,vUv).rgb*.55+texture2D(uC,vUv).rgb*.80;
+void main(){vec2 q=vUv-.5;vec3 c=min(texture2D(uT,vUv).rgb,vec3(1.));
+#ifdef CRISP
+ {vec2 d=1./vec2(textureSize(uT,0));vec3 n=texture2D(uT,vUv+vec2(0.,d.y)).rgb,s=texture2D(uT,vUv-vec2(0.,d.y)).rgb,e=texture2D(uT,vUv+vec2(d.x,0.)).rgb,w=texture2D(uT,vUv-vec2(d.x,0.)).rgb;c=clamp(c+(c*4.-n-s-e-w)*.16,min(c,min(min(n,s),min(e,w))),max(c,max(max(n,s),max(e,w))));}
+#endif
+ vec3 g=texture2D(uA,vUv).rgb*.55+texture2D(uB,vUv).rgb*.55+texture2D(uC,vUv).rgb*.80;
  float ray=texture2D(uR,vUv).r;vec2 s=(vUv-uSunP.xy)*vec2(uAsp,1.);float r=length(s),a=atan(s.y,s.x),see=smoothstep(.25,.75,texture2D(uC,clamp(uSunP.xy,.01,.99)).g*2.2)*uSunP.z;
  // a star in the lens: six long thin blades and a warm bloom
  float star=0.;for(int i=0;i<4;i++){float k=a-.30-float(i)*.7854+.02*sin(uTime*.4);float e=abs(sin(k))*r;star+=smoothstep(.0055,.0,e)*(i==0||i==2?1.:.5)*smoothstep(i==0||i==2?1.15:.60,.0,r);}
@@ -23,7 +27,7 @@ void main(){vec2 q=vUv-.5;vec3 c=min(texture2D(uT,vUv).rgb,vec3(1.));vec3 g=text
  float v=length(q*vec2(1.25,1.1))*1.25;c*=1.-.30*smoothstep(.45,1.15,v);c+=vec3(.14,.42,.20)*uSurge*smoothstep(.55,1.25,v)*(.8+.2*sin(uTime*24.));c=mix(c,uVeil,uFlash);gl_FragColor=vec4(c,1.);}`;
 const val = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }])), V2 = () => new THREE.Vector2();
 export function finisher(world) {
-  const S = new THREE.Scene(), sun = { value: new THREE.Vector3(.5, .5, 0) }, asp = { value: 1 }, M = { take: full(TAKE, val({ uT: null, uPx: V2() })), soft: full(SOFT, val({ uT: null, uPx: V2() })), down: full(DOWN, val({ uT: null, uPx: V2() })), rays: full(RAYS, { ...val({ uT: null, uPx: V2() }), uSunP: sun, uAsp: asp }), last: full(LAST, { ...val({ uT: null, uA: null, uB: null, uC: null, uR: null, uVeil: new THREE.Color(1, 1, 1), uRush: 0, uFlash: 0 }), uSunP: sun, uAsp: asp, uSurge: world.surge, uTime: U.uTime }) };
+  const S = new THREE.Scene(), sun = { value: new THREE.Vector3(.5, .5, 0) }, asp = { value: 1 }, M = { take: full(TAKE, val({ uT: null, uPx: V2() })), soft: full(SOFT, val({ uT: null, uPx: V2() })), down: full(DOWN, val({ uT: null, uPx: V2() })), rays: full(RAYS, { ...val({ uT: null, uPx: V2() }), uSunP: sun, uAsp: asp }), last: full(LAST, { ...val({ uT: null, uA: null, uB: null, uC: null, uR: null, uVeil: new THREE.Color(1, 1, 1), uRush: 0, uFlash: 0 }), uSunP: sun, uAsp: asp, uSurge: world.surge, uTime: U.uTime }, stage.lite ? { defines: { CRISP: 1 } } : undefined) };
   let T = null, W = 0, H = 0; const p = new THREE.Vector4(), pass = (m, t) => { S.clear(); S.add(m); stage.R.setRenderTarget(t); stage.R.render(S, CAM); }, set = (m, tex, x, y) => { const u = m.material.uniforms; u.uT.value = tex; u.uPx.value.set(x, y); return m; };
   const drop = () => { if (T) for (const t of T.flat()) t.dispose(); T = null; };
   return {
