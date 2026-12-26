@@ -40,3 +40,5 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 @media (max-height:520px) and (max-width:700px) and (orientation:landscape){#shop .who button{flex-flow:column!important;gap:0!important;line-height:1.1}#shop .who button *{font-size:13px}#shop .tabs button{white-space:nowrap;padding:0 4px;font-size:13px}#shop .tabs{overflow-x:auto}}
 /* very low: a phone on its side with all of the browser's bars. the buttons side by side, the map small */
 @media (max-height:345px) and (orientation:landscape){:root{--map:64px}[data-steer=arrows] #thumbs .l{flex-direction:row-reverse;align-items:flex-end}[data-steer=arrows] #power{left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px) + 6px);width:56px}}
+/* the smallest phones: sound, steering and the maker's links closer together, clear of the modes */
+@media (max-width:360px) and (max-height:620px){#title .row #snd,#title .row .steerb{top:max(8px,env(safe-area-inset-top,0px));min-height:36px;height:36px}#title .steerb{margin-top:40px}#title #by{top:calc(max(8px,env(safe-area-inset-top,0px)) + 80px);margin-top:0;line-height:1.2}}
