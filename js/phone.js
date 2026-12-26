@@ -9,7 +9,7 @@ const DEAD = 1.2, FULL = 16, SWIPE = 34;   // degrees that count as straight, de
 // ---------- how fine the picture is, from the best to the plainest. d: dots per point of the screen. ms: smoothing of edges. mir: size of the reflections. nth: a new reflection every so many pictures. fine: how carefully hair and cloth are reckoned. grass: how much of it
 export const LEVELS = [
   { d: 2, ms: 4, mir: .50, nth: 1, fine: .8, grass: 1 }, { d: 1.75, ms: 4, mir: .45, nth: 1, fine: .8, grass: .9 }, { d: 1.5, ms: 4, mir: .42, nth: 1, fine: .7, grass: .75 },
-  { d: 1.3, ms: 4, mir: .38, nth: 1, fine: .4, grass: .6 }, { d: 1.12, ms: 4, mir: .34, nth: 2, fine: .4, grass: .45 }, { d: .95, ms: 2, mir: .30, nth: 2, fine: .4, grass: .3 }];
+  { d: 1.3, ms: 4, mir: .38, nth: 1, fine: .4, grass: .6 }, { d: 1.25, ms: 4, mir: .38, nth: 2, fine: .4, grass: .45 }, { d: 1.1, ms: 4, mir: .36, nth: 2, fine: .4, grass: .3 }];
 const MOST = 2.3e6;                        // dots in one picture, however big the screen (a tablet)
 
 export class Phone {
@@ -52,10 +52,10 @@ export class Phone {
     // phones without a gyroscope only know which way is down
     addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (this.gyro || !a || a.x === null || !/Android/.test(navigator.userAgent)) return; const l = Math.hypot(a.x, a.y, a.z) || 1; this.held(a.x / l, a.y / l, true); });
     const re = () => { this.zero = null; }; addEventListener('orientationchange', re); screen.orientation?.addEventListener?.('change', re);
-    const z = this.zone, down = (e, side) => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); this.fingers.set(e.pointerId, { side, y: e.clientY, x: e.clientX, low: e.clientY, t: e.timeStamp, up: false }); this.press(); };
+    const z = this.zone, down = (e, side) => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); this.fingers.set(e.pointerId, { side, y: e.clientY, up: false, been: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] }); this.press(); };
     const move = e => {
       const f = this.fingers.get(e.pointerId); if (!f) return; for (const q of e.getCoalescedEvents?.() || []) this.swipe(f, q); this.swipe(f, e);
-    }, up = e => { if (!this.fingers.delete(e.pointerId)) return; this.press(); };
+    }, up = e => { const f = this.fingers.get(e.pointerId); if (!f) return; if (e.type === 'pointerup') this.swipe(f, e); this.fingers.delete(e.pointerId); this.press(); };
     z.addEventListener('pointerdown', e => down(e, e.clientX > innerWidth / 2 ? 'r' : 'l')); this.drift.addEventListener('pointerdown', e => down(e, 'l'));
     for (const t of [z, this.drift]) t.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, up);
     for (const b of this.box.querySelectorAll('[data-a]')) { const set = v => { this.arrow = v; for (const q of this.box.querySelectorAll('[data-a]')) q.classList.toggle('on', +q.dataset.a === v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { } b.held = true; set(+b.dataset.a); }); b.addEventListener('pointermove', e => { if (!b.held) return; const r = $('arrows').getBoundingClientRect(); set(e.clientX < r.left + r.width / 2 ? -1 : 1); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { b.held = false; set(0); }); }
@@ -72,16 +72,17 @@ export class Phone {
   level0() { this.zero = abs(this.at) < 28 ? this.at : 0; }
   // ---------- thumbs
   swipe(f, e) {
-    // the lowest place in the last moment is where the swipe began
-    if (e.clientY > f.low || e.timeStamp - f.t > 260) { f.low = e.clientY; f.x = e.clientX; f.t = e.timeStamp; if (f.up && e.clientY > f.y + 10) f.up = false; }
-    const d = f.low - e.clientY; if (!f.up && d > SWIPE && d > abs(e.clientX - f.x) * .8) { f.up = true; f.y = e.clientY; if (f.side === 'l') f.side = 'j'; this.o.jump(); this.press(); } if (f.up) f.y = min(f.y, e.clientY);
+    // where the thumb has been in the last moment. it rests without a word, so a place counts until the next one is told: a flick may be told in a single step
+    const h = f.been, y = e.clientY, t = e.timeStamp; h.push({ x: e.clientX, y, t }); while (h.length > 2 && h[1].t < t - 400) h.shift();
+    if (f.up) { if (y > f.y + 10) { f.up = false; h.splice(0, h.length - 1); } else { f.y = min(f.y, y); return; } }
+    let low = h[0]; for (const p of h) if (p.y >= low.y) low = p; const d = low.y - y; if (d > SWIPE && d > abs(e.clientX - low.x) * .8) { f.up = true; f.y = y; if (f.side === 'l') f.side = 'j'; this.o.jump(); this.press(); }
   }
   press() {
     const { key } = this.o; let l = false, r = false, h = false; for (const f of this.fingers.values()) { if (f.side === 'l') l = true; if (f.side === 'r') r = true; if (f.up) h = true; } key.s = l; key.t = r; this.hold = h; this.drift.classList.toggle('on', l); this.gas.classList.toggle('on', r); this.gas.classList.toggle('up', h);
   }
   loose() { this.fingers.clear(); this.arrow = 0; for (const b of this.box.querySelectorAll('[data-a]')) { b.held = false; b.classList.remove('on'); } this.press(); }
   // a ride begins, or goes on after a pause
-  begin() { if (this.good >= 10 && this.level > (this.top || 0) && !this.calm) { this.good = 0; this.set(this.level - 1); }   // steady so far: a finer picture for this ride
+  begin() { if (this.good >= 10 && this.level > (this.top || 0) && !this.calm) { this.good = 0; this.set(max(0, this.level - (this.level > 2 && !this.top ? 2 : 1))); }   // steady so far: a finer picture for this ride
     this.loose(); this.level0(); this.since = performance.now(); this.steer = 0; }
   // before each picture
   step(dt) {
@@ -91,14 +92,17 @@ export class Phone {
   // ---------- the picture: as fine as it can be while it still runs smoothly
   get q() { return LEVELS[this.level]; }
   dots(w, h) { return min(this.q.d, max(window.devicePixelRatio || 1, 1), Math.sqrt(MOST / (w * h))); }
-  fresh() { this.n = this.sum = 0; this.skip = 12; }
+  fresh() { this.last50 = []; this.slow = 0; this.skip = 12; }
   set(l) { this.level = clamp(l, 0, LEVELS.length - 1); this.fresh(); this.o.size(); }
   // ms: how long after the last picture this one came
   watch(ms) {
-    if (this.calm || ms > 250) { return; } if (this.skip > 0) { this.skip--; return; } this.sum += ms; if (++this.n < 50) return; const f = this.sum / this.n, T = this.test; this.n = this.sum = 0;
+    if (this.calm || ms > 250) { return; } if (this.skip > 0) { this.skip--; return; } (this.last50 ||= []).push(ms); if (this.last50.length < 50) return;
+    // without its five worst pictures: a short stumble (something new being drawn, a message coming in) says nothing about the phone
+    const L = this.last50.sort((a, b) => a - b), f = L.slice(0, 45).reduce((a, b) => a + b, 0) / 45, T = this.test; this.last50 = [];
     if (T) {   // it was made plainer: did that help? a phone that saves its battery draws thirty pictures a second, whatever they look like
       if (f < T.f * .93) { this.test = null; if (f <= 19) { this.keep(); return; } } else if (++T.n > 1) { this.test = null; this.calm = true; this.level = T.from; this.keep(); this.set(this.level); return; } }
-    if (f <= 19) { this.good = f <= 17.4 ? (this.good || 0) + 1 : 0; this.keep(); return; } this.good = 0; this.top = min(this.level + 1, LEVELS.length - 1); if (this.level >= LEVELS.length - 1) { this.calm = true; this.keep(); return; }
+    if (f <= 19) { this.good = f <= 17.4 ? (this.good || 0) + 1 : 0; this.slow = 0; this.keep(); return; } this.good = 0; if (f <= 30 && ++this.slow < 2) return; this.slow = 0;   // twice in a row, unless it is plain to see
+    this.top = min(this.level + 1, LEVELS.length - 1); if (this.level >= LEVELS.length - 1) { this.keep(); return; }
     if (!this.test) this.test = { f, from: this.level, n: 0 }; this.set(this.level + (f > 30 ? 2 : 1));
   }
   keep() { if (this.kept !== this.level) this.o.store.set('fine', this.kept = this.level); }
