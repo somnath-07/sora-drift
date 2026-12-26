@@ -68,13 +68,31 @@ export class Game {
     if (this.endless) this.open(); else this.lay();
     Object.assign(this.cam, { u: 1, up: .95, back: 3.2, roll: 0, fov: 62, look: 0, hit: 0, arc: 0, lean: 0, peek: 0, h: P.at(START).h, crash: null });
   }
-  // the race: the same things in the same places every time
+  // the race: other things in other places every time. next: the lot that has been drawn for this ride (friends who ride together share one)
   lay() {
-    const r = rng(this.course.lay ?? this.course.seed * 13 + 1), P = this.path;
-    // things that lie on the road. all of them can be jumped, none of them in the first stretch or in the middle of a bend
-    this.things = []; let s = 150, last = r() < .5 ? 'cones' : 'rock'; while (s < P.finish - 60) { let bend = 0; for (let a = -10; a < 26; a += 4) bend = max(bend, abs(P.curve(s + a))); if (bend < .0105) { const lane = r() < .5 ? -1 : 1, kinds = ['barrier', 'cones', 'rock'].filter(k => k !== last && (k !== 'barrier' || bend < .0095)), kind = last = kinds[r() * kinds.length | 0]; if (kind === 'barrier') this.things.push({ kind: 'barrier', s, u: lane * 1.75, w: 1.15, h: .52, jump: 1 }); else if (kind === 'cones') this.things.push({ kind: 'cones', s, u: lane * (1 + r()), w: .95, h: .5, jump: 1 }); else this.things.push({ kind: 'rock', s, u: lane * r() * 2.4, w: .38, h: .42, jump: 1 }); s += (this.course.gap || 62) + r() * 50; } else s += 9; }
-    this.cars = []; for (let m = 190, i = 0; m < P.finish - 40; i++) { const on = r() < .66; this.cars.push({ dir: on ? -1 : 1, u: on ? 1.95 : -1.95, v: on ? 10 + r() * 4 : 8.5 + r() * 2.5, meet: m, from: m - 125, s: on ? m + 62 : m - 60, on: false, kind: r() * KINDS.length | 0, tint: r(), half: 1.85, seen: 0 }); m += (this.course.gap ? 108 : 92) + r() * 88; }
-    for (const c of this.cars) { c.half = KINDS[c.kind].half; c.top = KINDS[c.kind].top; c.lane = c.u; c.turn = 0; if (c.dir > 0) { const t = clamp((c.from - START) / 17, 0, 130 / (17 - c.v)); c.from -= 17 * t; c.s -= c.v * t; } for (const t of this.things) if (abs(t.s - c.s) < 12) c.s = t.s - c.dir * 14; }
+    const seed = this.next ?? this.draw(this.fair); this.next = null; this.lot = seed; this.spots = this.put(seed);
+  }
+  // draws lots until one puts nothing where the same kind of thing stood last time. fair: and until the steady hand has ridden all of it without a fall, so nobody is ever put before a wall of cars and barriers
+  draw(fair) {
+    if (window.__seed !== undefined) return window.__seed; const was = this.spots || [], J = fair ? this.judge ||= new Game(this.path, this.course) : null; let best = 0, far = -1;
+    for (let k = 0; k < 8; k++) {
+      let lot = 0, least = 1e9; for (let i = 0; i < 600 && least; i++) { const seed = Math.random() * 2 ** 31 | 0, now = this.put(seed); let n = 0; for (const a of now) for (const b of was) if (a[0] === b[0] && abs(a[1] - b[1]) < 9 && abs(a[2] - b[2]) < 1.6) n++; if (n < least) { least = n; lot = seed; } }
+      if (!J) return lot; J.next = lot; J.reset(); for (let i = 0; i < 15000 && !J.done && !J.crash; i++) { J.step(1 / 60, autopilot(J.b, J, 1)); J.events.length = 0; } if (J.done) return lot; if (J.b.s > far) { far = J.b.s; best = lot; }
+    }
+    return best;
+  }
+  put(seed) {
+    const r = rng(seed), P = this.path, C = this.course, n = (k, f) => Array.from({ length: k }, (_, i) => f(i));
+    // the bodies are made once and only change their places
+    this.things = this.things || [...n(16, () => ({ kind: 'barrier', w: 1.15, h: .52 })), ...n(18, () => ({ kind: 'cones', w: .95, h: .5 })), ...n(18, () => ({ kind: 'rock', w: .38, h: .42 }))]; this.cars = this.cars || n(KINDS.length * 5, i => ({ kind: i % KINDS.length, tint: ((i / KINDS.length | 0) + .3) / 5, half: KINDS[i % KINDS.length].half, top: KINDS[i % KINDS.length].top }));
+    for (const t of this.things) Object.assign(t, { s: -1e6, u: 0, jump: 1, gone: 1, over: 0, hit: 0, passed: 0 }); for (const c of this.cars) Object.assign(c, { s: -1e6, u: 0, v: 9, dir: 1, on: false, off: true, held: 0 });
+    const spots = [], used = { barrier: 0, cones: 0, rock: 0 }, all = {}; for (const k in used) all[k] = this.things.filter(t => t.kind === k);
+    // all of them can be jumped, none of them lies in the first stretch or in the middle of a bend
+    let s = 145 + r() * 45, last = null; while (s < P.finish - 60) { let bend = 0; for (let a = -10; a < 26; a += 4) bend = max(bend, abs(P.curve(s + a))); const kinds = bend < .0105 ? ['barrier', 'cones', 'rock'].filter(k => k !== last && (k !== 'barrier' || bend < .0095) && used[k] < all[k].length) : []; if (!kinds.length) { s += 9; continue; }
+      const lane = r() < .5 ? -1 : 1, kind = last = kinds[r() * kinds.length | 0], u = lane * (kind === 'barrier' ? 1.55 + r() * .4 : kind === 'cones' ? 1 + r() : r() * 2.4); Object.assign(all[kind][used[kind]++], { s, u, gone: 0 }); spots.push([kind, s, u]); s += (C.gap || 62) + r() * 50; }
+    for (let m = 175 + r() * 60; m < P.finish - 40;) { const free = this.cars.filter(c => c.off && c.s < 0); if (!free.length) break; const on = r() < .66, c = free[r() * free.length | 0], v = on ? 10 + r() * 4 : 8.5 + r() * 2.5; Object.assign(c, { dir: on ? -1 : 1, u: on ? 1.95 : -1.95, v, meet: m, from: m - 125, s: on ? m + 62 : m - 60, on: false, off: false, seen: 0, turn: 0, wait: false, now: undefined, d: undefined }); c.lane = c.u;
+      if (!on) { const t = clamp((c.from - START) / 17, 0, 130 / (17 - v)); c.from -= 17 * t; c.s -= v * t; } for (const t of this.things) if (abs(t.s - c.s) < 12) c.s = t.s - c.dir * 14; spots.push(['car', m, c.u]); m += (C.gap ? 108 : 92) + r() * 88; }
+    return spots;
   }
   // the road without an end: whatever lies or drives on it is taken up behind her and put down again far ahead, so nothing new has to be made during a ride
   open() {
@@ -143,6 +161,11 @@ export class Game {
     if (what === 'edge') { vel.x += cos(p.h) * o * 2.2; vel.z += sin(p.h) * o * 2.2; spin.x += -sin(p.h) * -o * 3; spin.z += cos(p.h) * -o * 3; } else if (what === 'car') { const cv = (car.now ?? car.v) * car.dir; vel.multiplyScalar(.12); vel.x += sin(p.h) * cv * 1.25; vel.z -= cos(p.h) * cv * 1.25; vel.y = 4.6; const q = sign(b.u - car.u) || 1; vel.x += cos(p.h) * q * 5; vel.z += sin(p.h) * q * 5; } else { vel.y = 3.4; vel.multiplyScalar(.82); }
     this.crash.vel = vel; this.crash.spin = spin;
   }
+  // the road in front must be seen past her. on the way the eye rises to her shoulders, over her head when she folds up for speed, and steps to the side the road bends to. in a slide and in the air it stays low
+  clear(T, sl, up, roll, tuck, dt) {
+    const c = this.cam, b = this.b, k = max(b.tuck, this.surge > 0 ? 1 : 0), w = (1 - .75 * sl) * (1 - .55 * up); let bend = 0; for (let a = 8; a < 48; a += 8) bend += this.path.curve(b.s + a); if (abs(bend) > .012) c.way = sign(bend); else if (!c.way) c.way = 1;
+    T[0] += .30 * k * w; T[1] = max(T[1], mix(T[1], mix(roll, tuck, k), w)); T[2] *= 1 - .35 * k; T[5] += mix(2, 5.5, k) * w; c.step = ease(c.step || 0, c.way * mix(.34, .46, k) * w, 1.6, dt); return w;
+  }
   // ---------- the camera: low behind her, close enough to touch, most of the picture sky
   camera(dt, C, body, still, portrait) {
     const c = this.cam, b = this.b, P = this.path, t = this.clock = (this.clock || 0) + dt, V = THREE.Vector3; c.hit = max(ease(c.hit, 0, 5, dt), this.shake); this.shake = 0; const sh = c.hit * (still ? .25 : 1);
@@ -157,10 +180,10 @@ export class Game {
       if (this.done && portrait) { T[0] = 4.3; T[1] = 1.35; }
       if (!this.done) {
         T[0] += .20 * fast - .50 * b.tuck - .15 * sl; T[1] = mix(T[1], .46, max(b.tuck * .7, sl * .75)); T[2] = mix(T[2], -30 * sd * slim, sl); T[3] = mix(T[3], 0, abs(lean) * .7) - 15 * lean * (1 - sl * .5) - 11 * sl * sd - 55 * k * (.4 + fast) * 1.1; T[4] += 7 * fast + 7 * b.tuck + 7 * sl; T[5] += -1.5 * sl;
-        T[1] = mix(T[1], .50, c.arc * .8); T[2] += 20 * c.arc * dir * slim * (1 - q); T[3] += 9 * c.arc * dir; T[4] += 5 * c.arc; T[0] -= .15 * c.arc; }
+        T[1] = mix(T[1], .50, c.arc * .8); T[2] += 20 * c.arc * dir * slim * (1 - q); T[3] += 9 * c.arc * dir; T[4] += 5 * c.arc; T[0] -= .15 * c.arc; if (!this.opening) this.clear(T, sl, c.arc, 1.08, 1.42, dt); else c.step = 0; }
       const R = this.done ? .9 : 1.7 + 1.6 * max(sl, b.tuck, c.arc), [g0, g1, g2, g3, g4, g5] = T; c.back = ease(c.back, g0, R, dt); c.up = ease(c.up, g1, R, dt); c.orb = ease(c.orb || 0, g2 * m, R * .9, dt); c.roll = ease(c.roll, g3 * D2R * m, 2.9, dt); c.fov = ease(c.fov, still ? mix(57, 67, fast) : g4 + (portrait ? 3 : 0), 1.8, dt); c.tilt = ease(c.tilt || 0, g5, R, dt);
       c.lean = ease(c.lean || 0, near && !b.air ? c.side * .82 * (1 - clamp(abs(c.orb) / 40)) : 0, 3, dt); c.u = ease(c.u, b.u * .92 + b.vu * .10 - k * 14 * .35, 7.5, dt);
-      const o = c.orb * D2R, w = this.done ? 9 : RHW + .55, cs = b.s - c.back * cos(o); let cu = clamp(c.u + c.lean - sin(o) * c.back, -w, w), shy = 0;
+      const o = c.orb * D2R, w = this.done ? 9 : RHW + .55, cs = b.s - c.back * cos(o); let cu = clamp(c.u + c.lean + (this.done ? 0 : c.step || 0) * (1 - abs(c.lean)) - sin(o) * c.back, -w, w), shy = 0;
       // it never flies through a car: well before one comes past, it moves over to her side of it
       for (const q of this.cars) if (q.on) { const d = q.s - cs, rel = abs(b.v - (q.now ?? q.v) * q.dir), near = sst(q.half + 3 + rel * .55, q.half + 1 + rel * .14, abs(d)), gap = 1.62, to = b.u >= q.u ? max(cu, q.u + gap) : min(cu, q.u - gap); if (near * abs(to - cu) > abs(shy)) shy = near * (to - cu); } c.shy = ease(c.shy || 0, shy, 11, dt); cu += c.shy; const p = P.place(cs, cu, 0), a = P.at(b.s), f = P.at(b.s + 7 + v * .35); let cy = p.y + c.up + .012 * wob(t * 2.2, 1) + .05 * wob(t * .7, 8) * m * fast + sh * .030 * wob(t * 43, 2); cy = max(cy, p.y + .22);
       C.position.set(p.x + sh * .024 * wob(t * 39, 3), cy, p.z + sh * .024 * wob(t * 37, 4)); let dh = f.h - a.h; c.look = ease(c.look, dh * .52, 3.4, dt); const x = P.place(b.s, b.u, 0), dx = x.x - C.position.x, dz = x.z - C.position.z, toHer = atan2(dx, -dz), far = Math.hypot(dx, dz); let d = toHer - (a.h + c.look); d = atan2(sin(d), cos(d)); const hold = mix(.72, .60, sst(.1, .6, abs(d))), yaw = a.h + c.look + d * (this.done ? .98 : hold), pitch = atan2(x.y + .86 + (b.y || 0) * .62 - cy, far) + c.tilt * D2R - a.g * .10 + sh * .006 * wob(t * 33, 5); c.h = yaw;

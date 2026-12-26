@@ -3,7 +3,7 @@
 //   control: ordered, never lost, always by way of the host (who is here, which road, off we go)
 //   fast:    unordered, never sent twice, straight to everyone (where I am, right now). a lost one is simply replaced by the next
 const POST = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.5', AREA = 'soradrift1-', ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:443'] }];
-export const SEATS = 3, VERSION = 1;
+export const SEATS = 3, VERSION = 2;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', word = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => LETTERS[x % LETTERS.length]).join('');
 export const isCode = c => typeof c === 'string' && c.length === 8 && [...c].every(x => LETTERS.includes(x));
 const PING = 200, PONG = 201, now = () => performance.now();

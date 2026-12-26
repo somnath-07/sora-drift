@@ -39,6 +39,7 @@ export class Path extends Road {
     const n = this.n; this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
     for (let i = 1; i < n; i++) { this.h[i] = this.h[i - 1] + this.k[i - 1]; this.x[i] = this.x[i - 1] + sin(this.h[i]); this.z[i] = this.z[i - 1] - cos(this.h[i]); this.y[i] = this.y[i - 1] - this.g[i]; }
     const o = LEAD, x0 = this.x[o], y0 = this.y[o], z0 = this.z[o]; for (let i = 0; i < n; i++) { this.x[i] -= x0; this.y[i] -= y0; this.z[i] -= z0; }
+    { const m = LEAD + (this.finish >> 1); this.ox = this.x[m]; this.oy = this.y[m]; this.oz = this.z[m]; }   // a long road is measured from its middle: the graphics chip counts coarsely far from zero
     const r = rng(course.seed); this.ph = [r() * 9, r() * 9, r() * 9, r() * 9];
   }
 }

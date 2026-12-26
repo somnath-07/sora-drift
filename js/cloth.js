@@ -29,13 +29,16 @@ precision highp float;attribute vec4 aI,aW;uniform mat4 uB[20];uniform float uWi
 attribute vec3 aE;attribute float aH;
 #endif
 #ifdef SKIN
-attribute float aO,aU;
+attribute float aO,aU;uniform float uOver,uHold,uBrim;   // uBrim: how far below the hip the hem of loose shorts hangs
 #endif
 #ifdef FACE
 attribute vec3 aE;
 #endif
 #ifdef CLOTH
 precision highp sampler2D;attribute vec2 aE;attribute vec4 aC,aCw;uniform sampler2D uFab;uniform float uTuck,uUnder;
+#ifdef LEG
+uniform vec4 uLegA[7],uLegB[7];uniform float uHold;
+#endif
 #endif
 void main(){mat4 m=uB[int(aI.x)]*aW.x+uB[int(aI.y)]*aW.y+uB[int(aI.z)]*aW.z+uB[int(aI.w)]*aW.w;vP=position;vUv=uv;vT=vec3(0.);vE=vec3(0.);vO=1.;vec3 q=position;
 #ifdef FUR
@@ -80,11 +83,20 @@ void main(){mat4 m=uB[int(aI.x)]*aW.x+uB[int(aI.y)]*aW.y+uB[int(aI.z)]*aW.z+uB[i
   if(uUnder>.001){float hug=1.-.88*max(smoothstep(.085,.14,abs(q.x)),smoothstep(-.03,.02,position.z));o.xyz*=hug;a*=hug;}   // only the front of an undershirt hangs free: its sides and back cling to the body
   w.xyz+=o.xyz;float l=min(dot(a,a),.96),c=sqrt(1.-l);vN=normalize(vN*c+cross(a,vN)+a*(dot(a,vN)/(1.+c)));vE=vec3(aE.y,o.w,aE.x);
   // the lining keeps clear of the outside
-  w.xyz+=vN*.0045*smoothstep(.4,.9,aE.x);}
+  w.xyz+=vN*.0045*smoothstep(.4,.9,aE.x);
+#ifdef LEG
+  // no spot of a skirt is ever drawn inside the legs: the closer it comes, the harder it is held off, and folds stay in their order
+  if(uHold>0.&&aE.y<4.5)for(int i=0;i<7;i++){if(uSkirt<.5&&i!=(position.x<0.?0:1))continue;vec3 d=w.xyz-uLegA[i].xyz,u=uLegB[i].xyz;float t=clamp(dot(d,u)/dot(u,u),0.,1.),r=mix(uLegA[i].w,uLegB[i].w,t)+.004-.003*aE.x,l;d-=u*t;l=max(length(d),1e-4);if(l<r+.014)w.xyz+=d/l*(r+.014*exp((l-r-.014)/.014)-l)*(uSkirt>.5?1.:smoothstep(uHold-.04,uHold-.13,position.y));}
+#endif
+ }
 #endif
  w.xyz=floored(w.xyz);
 #ifdef SKIN
- float sink=uSink*smoothstep(0.,.10,aU)*(1.+1.2*uLie)+(.065+.16*uSkirt)*smoothstep(1.,1.5,aU);sink=max(sink,step(abs(position.x),.26)*step(uHc.y-.62,position.y)*mix(.010,.037*(1.-smoothstep(uHc.y-.25,uHc.y-.21,position.y)),step(.040,uSink)));vE.x=max(smoothstep(1.65,1.9,aU),uSkirt*smoothstep(1.05,1.15,aU));   // more than 1: a thigh under a skirt
+ float sink=uSink*smoothstep(0.,.10,aU)*(1.+1.2*uLie)+(.065-.010*uSkirt)*smoothstep(1.*(1.-uSkirt),1.5,aU);sink=max(sink,step(abs(position.x),.26)*step(uHc.y-.62,position.y)*mix(.010,.037*(1.-smoothstep(uHc.y-.25,uHc.y-.21,position.y)),step(.040,uSink)));vE.x=smoothstep(1.65,1.9,aU);
+ // a thigh gives way to the shorts over it
+ sink+=uBrim*.060*smoothstep(uHold-uBrim-.015,uHold-uBrim+.045,position.y)*step(abs(position.x),.26)*step(position.y,uHold+.05)*4.;
+ // the sides of an undershirt lie closer than the skin there: the skin gives way
+ sink+=uOver*.065*smoothstep(.080,.100,abs(position.x))*step(abs(position.x),uHc.y*.112)*step(position.y,uHc.y-.17)*step(uHc.y-.60,position.y);
 #endif
 #if defined(LOW)&&!defined(SKIN)&&!defined(CLOTH)
  float sink=uPant*(.05*smoothstep(.036,.062,position.y)+.05*smoothstep(.075,.105,position.y));
@@ -155,7 +167,7 @@ const LOOK_F = LIT + /* glsl */`
 #ifndef GLOW
 #define GLOW 0.
 #endif
-uniform sampler2D uMap,uFold;uniform vec3 uTint,uSeat;uniform vec4 uTone;
+uniform sampler2D uMap,uFold;uniform float uSkirt;uniform vec3 uTint,uSeat;uniform vec4 uTone;
 uniform float uCap,uPant;uniform vec3 uHc;
 #if KIND==0||KIND==11||KIND==12
 uniform vec3 uHairC;
@@ -201,7 +213,7 @@ void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec3 n=normalize(
  vec3 S=sunc(),c;float d0,sh,ao;
 #if KIND==0
  // skin: light goes in, wanders, and comes out red where the shade begins. the picture is softened, the fine grain is put back as relief
- vec3 b=mix(texture2D(uMap,vUv).rgb,texture2D(uMap,vUv,4.).rgb,.42);b=pow(b,vec3(uTone.w))*uTone.xyz;b=lin(b);b=mix(b,uSeat*.55,vE.x);   // under very short shorts there is a piece of the same cloth
+ vec3 b=mix(texture2D(uMap,vUv).rgb,texture2D(uMap,vUv,4.).rgb,.42);b=pow(b,vec3(uTone.w))*uTone.xyz;b=lin(b);b=mix(b,uSeat*.55,max(vE.x,uSkirt*smoothstep(.684,.688,vP.y)*step(vP.y,1.02)*step(abs(vP.x),.26)));   // under a skirt and under very short shorts there is a piece of the same cloth
  // where the hair grows the skin has its colour, so that no bare scalp shows when the wind lifts it
  float roots=0.;if(false){vec3 q=vP-uHc;float h=mix(-.079,-.004,smoothstep(.036,.0,q.z))+.056*smoothstep(-.018,-.078,q.z);roots=smoothstep(h-.006,h+.012,q.y+.012*(vn(vP.xz*420.)-.5))*(1.-step(q.y,.016)*smoothstep(.071,.075,abs(q.x)));vec3 k=lin(uHairC)*(.34+.5*vn(vec2(atan(q.x,q.z)*70.,q.y*34.)));b=mix(b,k,roots*.94);}
  float fw=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),k1=1.-smoothstep(.00025,.0009,fw),k2=1.-smoothstep(.0008,.003,fw);
