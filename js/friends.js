@@ -9,6 +9,7 @@ import { Rider, people } from './rider.js';
 import { NAMES, WHO, sane } from './wardrobe.js';
 import { fence } from './roadside.js';
 import { Room, isCode, SEATS } from './net.js';
+import { stage } from './stage.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const STATE = 1, CARS = 2, RATE = 1 / 30, CARRATE = 1 / 12, GRID = [0, -1.9, 1.9], INK = ['#ffc531', '#ff6b4a', '#3fd8ff'], WAIT = 3800, OLD = 1300, FULL = 44;
 const place = n => ['1st', '2nd', '3rd'][n], fix = x => Number.isFinite(x) ? x : 0, clock = t => { t = Math.round(t * 100) / 100; const m = t / 60 | 0, s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
@@ -30,7 +31,8 @@ class Mate {
     const age = clamp(now - said, 0, 1), T = i => v.getUint16(i) / 60000; b.s = clamp(fix(v.getFloat32(12)), 0, P.length - 30); b.u = v.getInt16(16) / 4000; b.v = v.getUint16(18) / 1000; b.vu = v.getInt16(20) / 1000; b.lean = v.getInt8(22) / 200; b.tuck = v.getUint8(23) / 255; b.slide = v.getUint8(24) / 255; b.side = k & 1 ? 1 : -1; if (k & 2) { if (!b.held) b.thrown = b.time - .4; b.held = b.side; } else b.held = 0;
     const dir = m & 8 ? 1 : -1; b.air = k & 4 ? { t: T(28), kind: m & 4 ? 'big' : 'flip', dir, u: v.getInt16(36) / 4000 } : null; b.load = v.getUint8(27) / 255; b.kind = m & 4 ? 'big' : 'flip'; b.dir = dir; b.push = v.getUint16(32) / 1000; b.landed = v.getUint8(34) / 255; if (!b.air) { b.y = b.vy = 0; } if ('leap' in b) { b._v = b.vu; b.leap = k & 8 && b.air ? { t: T(30), u: b.air.u } : null; if (b.leap) b.air.leap = true; }
     this.fallen = !!(k & 16); this.surge = !!(k & 64); this.ghost = !!(k & 128); this.hot = v.getUint8(35) / 255; this.inp = { steer: v.getInt8(40) / 127, slide: !!(m & 1), tuck: !!(m & 2), jump: false, boost: this.surge ? 3 : 0 }; const t = v.getUint16(41) / 100; if (k & 32 && t > 0) this.done = t;
-    if (!this.fallen) for (let left = age; left > 1e-4;) { const h = min(left, 1 / 60); b.step(h, this.inp); left -= h; }
+    // on the way here nobody knows how long she went on steering like that: most turns are short, so the guess lets go of it little by little
+    if (!this.fallen) { const w = this.inp.steer; for (let left = age, t = 0; left > 1e-4;) { const h = min(left, 1 / 60); t += h; this.inp.steer = w * exp(-t / .22); b.step(h, this.inp); left -= h; } }
     if (first || was !== this.fallen || abs(s0 - b.s) > 14) this.es = this.eu = this.ey = 0; else { this.es = s0 - b.s; this.eu = u0 - b.u; this.ey = clamp(y0 - b.y, -1.2, 1.2); }
     if (this.fallen && !was) this.falls = true; if (!this.fallen && was) this.rises = true;
   }
@@ -38,9 +40,9 @@ class Mate {
   get s() { return this.b.s + this.es; } get u() { return this.b.u + this.eu; }
   // one step of time: the last word is ridden on, and what was guessed wrong is made good little by little
   step(dt, now, P) {
-    if (this.fresh && !this.fallen && this.inp) { this.b.step(dt, this.inp); if (this.b.s > P.length - 30) this.b.s = P.length - 30; }
+    if (this.fresh && !this.fallen && this.inp) { this.inp.steer *= exp(-dt / .22); this.b.step(dt, this.inp); if (this.b.s > P.length - 30) this.b.s = P.length - 30; }
     if (this.next) { this.read(this.next, now, P); this.next = null; }
-    const k = exp(-7 * dt); this.es *= k; this.eu *= k; this.ey *= k;
+    const k = exp(-9 * dt); this.es *= k; this.eu *= k; this.ey *= k;
   }
   pose() { const o = this.b.pose(0); o.s += this.es; o.u += this.eu; o.y = max(0, o.y + this.ey); if (!this.fresh) o.v = 0; return o; }
 }
@@ -143,8 +145,9 @@ export class Friends {
   }
   // my own word to the others
   tell(dt, inp) {
-    const r = this.room, g = this.game; if (!r) return; const b = g.b, k = [inp.steer, inp.slide, inp.tuck, !!b.air, !!b.load, !!g.crash].join(); this.sent -= dt; this.csent -= dt;
-    if (this.sent <= 0 || k !== this.word) { this.word = k; this.sent = RATE; const v = new DataView(new ArrayBuffer(FULL)), a = b.air, L = b.leap, U16 = (i, x) => v.setUint16(i, clamp(Math.round(fix(x)), 0, 65535)), I16 = (i, x) => v.setInt16(i, clamp(Math.round(fix(x)), -32768, 32767)), U8 = (i, x) => v.setUint8(i, clamp(Math.round(fix(x)), 0, 255));
+    const r = this.room, g = this.game; if (!r) return; const b = g.b, k = (inp.slide ? 1 : 0) | (inp.tuck ? 2 : 0) | (b.air ? 4 : 0) | (b.load ? 8 : 0) | (g.crash ? 16 : 0); this.sent -= dt; this.csent -= dt;
+    // thirty times a second, and at once when she does something else. a tilted phone steers a little differently in every picture: only a real turn of it is news
+    if (this.sent <= 0 || k !== this.word || abs(inp.steer - this.told) > .15) { this.word = k; this.told = inp.steer; this.sent = this.sent > -RATE && this.sent <= 0 ? this.sent + RATE : RATE; const v = new DataView(new ArrayBuffer(FULL)), a = b.air, L = b.leap, U16 = (i, x) => v.setUint16(i, clamp(Math.round(fix(x)), 0, 65535)), I16 = (i, x) => v.setInt16(i, clamp(Math.round(fix(x)), -32768, 32767)), U8 = (i, x) => v.setUint8(i, clamp(Math.round(fix(x)), 0, 255));
       v.setUint8(0, STATE); v.setUint8(1, r.seat); v.setUint16(2, this.seq = this.seq + 1 & 65535); v.setFloat64(4, this.clock); v.setFloat32(12, b.s); I16(16, b.u * 4000); U16(18, b.v * 1000); I16(20, b.vu * 1000); v.setInt8(22, clamp(Math.round(b.lean * 200), -127, 127)); U8(23, b.tuck * 255); U8(24, b.slide * 255);
       U8(25, (b.side > 0 ? 1 : 0) | (b.held ? 2 : 0) | (a ? 4 : 0) | (L ? 8 : 0) | (g.crash ? 16 : 0) | (g.done ? 32 : 0) | (g.surge > 0 ? 64 : 0) | (this.ghost > 0 ? 128 : 0)); U8(26, (inp.slide ? 1 : 0) | (inp.tuck ? 2 : 0) | ((a ? a.kind : b.kind) === 'big' ? 4 : 0) | ((a ? a.dir : b.dir) > 0 ? 8 : 0)); U8(27, b.load * 255); U16(28, (a?.t || 0) * 60000); U16(30, (L?.t || 0) * 60000); U16(32, b.push * 1000); U8(34, b.landed * 255); U8(35, (g.surge > 0 ? 1 : L ? .55 : g.full ? .22 : 0) * 255); I16(36, (a?.u || 0) * 4000); v.setInt8(40, clamp(Math.round(inp.steer * 127), -127, 127)); U16(41, (this.mine || 0) * 100); v.setUint8(43, this.round); r.dart(v.buffer); }
     if (this.auth === r.seat && this.csent <= 0) { this.csent = CARRATE; const L = []; g.cars.forEach((c, i) => { if (c.on && i < 255) L.push([i, c]); }); L.length = min(L.length, 40); const v = new DataView(new ArrayBuffer(14 + L.length * 9)); v.setUint8(0, CARS); v.setUint8(1, r.seat); v.setUint16(2, this.cseq = this.cseq + 1 & 65535); v.setFloat64(4, this.clock); v.setUint8(12, this.round); v.setUint8(13, L.length); L.forEach(([i, c], n) => { const o = 14 + n * 9; v.setUint8(o, i); v.setFloat32(o + 1, c.s); v.setInt16(o + 5, clamp(Math.round(c.u * 8000), -32768, 32767)); v.setUint16(o + 7, clamp(Math.round((c.now ?? c.v) * 1000), 0, 65535)); }); r.dart(v.buffer); }
@@ -153,9 +156,12 @@ export class Friends {
   ride(dt, real) { this.pace_ = (this.pace_ || .016) + (min(dt, .1) - (this.pace_ || .016)) * .03; if (this.pace_ > .0195) this.tired = true; else if (this.pace_ < .0172) this.tired = false;   // a computer that falls behind gives the friends simpler hair and cloth
    
     const a = this.api, P = a.path(), g = a.game(), W = a.world();
-    if (!this.racing) { const b = g.b; let i = 0; for (const m of this.pack) { const o = b.pose(0), r = m.rider; i++; r.path = P; r.fine = .55; o.u = clamp(b.u + (i === 1 ? -1.25 : 1.25), -3.2, 3.2); o.s = b.s + (i === 1 ? .55 : .75); o.wind = 13; o.air = null; o.y = o.vy = o.load = o.landed = 0; r.group.visible = true; r.ride(o, real); } return; }
+    if (!this.racing) { const b = g.b; let i = 0; for (const m of this.pack) { const o = b.pose(0), r = m.rider; i++; r.path = P; r.unseen = false; r.fine = .55; o.u = clamp(b.u + (i === 1 ? -1.25 : 1.25), -3.2, 3.2); o.s = b.s + (i === 1 ? .55 : .75); o.wind = 13; o.air = null; o.y = o.vy = o.load = o.landed = 0; r.group.visible = true; r.ride(o, real); } return; }
+    const C = stage.C; if (C) view.setFromProjectionMatrix(seen.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse));
     if (dt > 0) { for (const m of this.crowd) m.step(dt, this.clock, P); this.hearCars(); } this.near();
     for (const m of this.riders) { const r = m.rider, d = m.s - g.b.s, off = d > 150 || d < -14 || !m.fresh && this.clock > 1 && performance.now() - m.at > 4000; r.path = P; r.fine = abs(d) < 9 && !this.tired ? .55 : .3; r.group.visible = !off; if (off) { m.falls = m.rises = false; if (r.rag) r.reset(); r.fresh = true; continue; }
+      // whoever is beside or behind the picture, with room to spare, is not drawn, throws no shadow, and nothing is reckoned for hair and clothes
+      if (C && !m.fallen && !r.rag) { const p = P.place(m.s, m.u, 1, spot_); ball.center.set(p.x, p.y, p.z); r.unseen = !view.intersectsSphere(ball); if (r.unseen) r.group.visible = false; } else r.unseen = false;
       if (m.falls) { m.falls = false; const p = P.at(m.b.s), h = p.h + b_slip(m.b), v = m.b.v, o = sign(m.b.u) || 1, over = abs(m.b.u) > RHW - .3 ? 2.2 * o : 0; if (r.pelW && r.X && real > 0) { r.tumble(V(sin(h) * v * .8 + cos(p.h) * over, 2.4 - p.g * v, -cos(h) * v * .8 + sin(p.h) * over), V(-cos(p.h) * (3.6 + v * .12), 0, -sin(p.h) * (3.6 + v * .12)), m.b.s); } }
       if (m.rises) { m.rises = false; r.reset(); } if (m.fallen && r.rag) { fence(W, r.rag); W.hold?.(r.rag); r.sprawl(real); } else { if (r.rag) r.reset(); r.ride(m.pose(), real); } }
   }
@@ -196,5 +202,5 @@ export class Friends {
   }
   menu(v) { this.held2 = v; $('hold').classList.toggle('off', !v); document.body.classList.toggle('held', v); $('hold').firstElementChild.textContent = v && this.racing ? 'Still riding' : 'Paused'; }
 }
-const v0 = V(), b_slip = b => atan2(b.vu, max(b.v, .1));
+const view = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 4.5), spot_ = {}, v0 = V(), b_slip = b => atan2(b.vu, max(b.v, .1));
 export { isCode };

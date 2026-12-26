@@ -1,6 +1,7 @@
 // The powers of the sky road. Light is gathered from cells, rings, close passes, slides and tricks. A full ring is worth
 // either a surge (E: she blazes through whatever stands in the way, and the edge throws her back) or a sky leap
 // (J held down: a long flight high over the city). Without them the rules are those of every other road.
+import { act, name, changed } from './controls.js';
 import { THREE, U, sin, cos, abs, sign, min, max, clamp, mix, sst, ease, exp, atan2, wob, rng, D2R, PI, hypot, floor } from './common.js';
 import { RHW, START, GATE, hard } from './path.js';
 import { OUT, WALL, curl } from './skypath.js';
@@ -122,12 +123,11 @@ export class SkyGame extends Game {
 const keys = { j: false }, $ = document, live = () => { const g = stage.game(); return g?.power && stage.mode() === 'ride' && !stage.paused() ? g : null; };
 const seen = {}; let said = 0; const once = k => { if (seen[k]) return false; seen[k] = 1; return true; };
 function teach(k) {
-  const T = stage.coarse; if (k === 'cell') { if (once(k)) stage.pop('Light!', 'fill the ring', 'near'); } else if (k === 'full') { if (++said > 9) return; if (!seen.surged && !seen.leapt && said === 1) stage.pop(T ? 'Tap the ring' : 'Press E', T ? 'to surge, or swipe up and hold to fly' : 'to surge, or hold J to fly', 'near'); else if (said % 2 && !seen.surged) stage.pop(T ? 'Tap the ring' : 'Press E', 'to surge through anything', 'near'); else if (!seen.leapt) stage.pop(T ? 'Swipe up, hold' : 'Hold J', 'for a sky leap', 'near'); } else if (k === 'pad') { if (once(k)) stage.pop('Sky leap!', 'steer along the lights', 'trick'); } else { seen[k] = 1; if (k === 'surged' || k === 'leapt') stage.pop(''); }   // she has done it: the hint goes
+  const T = stage.coarse; if (k === 'cell') { if (once(k)) stage.pop('Light!', 'fill the ring', 'near'); } else if (k === 'full') { if (++said > 9) return; if (!seen.surged && !seen.leapt && said === 1) stage.pop(T ? 'Tap the ring' : 'Press ' + name('e'), T ? 'to surge, or swipe up and hold to fly' : `to surge, or hold ${name('j')} to fly`, 'near'); else if (said % 2 && !seen.surged) stage.pop(T ? 'Tap the ring' : 'Press ' + name('e'), 'to surge through anything', 'near'); else if (!seen.leapt) stage.pop(T ? 'Swipe up, hold' : 'Hold ' + name('j'), 'for a sky leap', 'near'); } else if (k === 'pad') { if (once(k)) stage.pop('Sky leap!', 'steer along the lights', 'trick'); } else { seen[k] = 1; if (k === 'surged' || k === 'leapt') stage.pop(''); }   // she has done it: the hint goes
 }
-const JUMP = ['KeyJ', 'ArrowDown', 'KeyS'], FIRE = ['KeyE', 'ShiftLeft', 'ShiftRight'];
-addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (JUMP.includes(e.code)) keys.j = true; if (FIRE.includes(e.code)) live()?.go(); });
-addEventListener('keyup', e => { if (JUMP.includes(e.code)) keys.j = false; }); addEventListener('blur', () => { keys.j = false; });
-const ring = $.createElement('button'); ring.id = 'power'; ring.type = 'button'; ring.className = 'hud'; ring.setAttribute('aria-label', 'Surge'); ring.tabIndex = -1; ring.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="o" cx="50" cy="50" r="41"/><circle class="b" cx="50" cy="50" r="41"/><circle class="f" cx="50" cy="50" r="41" pathLength="100"/><path d="M56 22 34 55h14l-5 24 24-35H52z"/></svg><kbd>E</kbd>'; $.body.append(ring);
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const k = act(e.code); if (k === 'j') keys.j = true; if (k === 'e') live()?.go(); });
+addEventListener('keyup', e => { if (act(e.code) === 'j') keys.j = false; }); addEventListener('blur', () => { keys.j = false; });
+const ring = $.createElement('button'); ring.id = 'power'; ring.type = 'button'; ring.className = 'hud'; ring.setAttribute('aria-label', 'Surge'); ring.tabIndex = -1; ring.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="o" cx="50" cy="50" r="41"/><circle class="b" cx="50" cy="50" r="41"/><circle class="f" cx="50" cy="50" r="41" pathLength="100"/><path d="M56 22 34 55h14l-5 24 24-35H52z"/></svg><kbd></kbd>'; $.body.append(ring); changed(() => { ring.lastChild.textContent = name('e'); });
 ring.addEventListener('pointerdown', e => { e.preventDefault(); live()?.go(); }); const arc = ring.querySelector('.f'); let shown = -1, look = '';
 export function meter() { { const f = stage.game()?.b.leap && stage.mode() === 'ride' ? '1' : ''; if (($.body.dataset.fly || '') !== f) f ? $.body.dataset.fly = f : delete $.body.dataset.fly; } const g = stage.game(), e = g?.power ? g.energy : 0; if (abs(e - shown) > .004 || e === 1 && shown !== 1 || e === 0 && shown !== 0) { shown = e; arc.style.strokeDashoffset = 100 - e * 100; } const n = 'hud' + (g?.surge > 0 ? ' blaze' : g?.full ? ' full' : ''); if (n !== look) ring.className = look = n; }
 export { glow };
