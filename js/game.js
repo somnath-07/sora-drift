@@ -107,10 +107,11 @@ export class Game {
     // ---- the edge. on the white line the board shivers. one wheel over the shoulder and she is off
     const e = abs(b.u) - RHW; this.edge = b.air ? 0 : clamp((e + WARN) / (WARN + FALL)); if (!b.air && !this.done) { if (e > -WARN) { this.shake = max(this.shake, .18 + .7 * this.edge); if (!this.warned || this.time - this.warned > 6) { this.warned = this.time; this.events.push(['edge']); } } if (e > FALL) { this.fall('edge'); return; } }
     this.traffic(dt); this.rival(dt); if (this.crash || this.done) return;
-    for (const t of this.things) { if (t.gone) continue; const d = t.s - b.s; if (d < .25 && d > -.55 - b.v * dt) { if (abs(b.u - t.u) < t.w + .04) { if (b.y > t.h * .62) { t.gone = 1; t.over = 1; this.award(180, { barrier: 'Over the barrier', cones: 'Over the cones', rock: 'Over the rock' }[t.kind], 'trick'); } else if (t.kind === 'cones') { t.gone = 1; t.hit = this.time; t.v = b.v; b.v *= .74; this.shake = 1; this.events.push(['cones']); } else { t.gone = 1; t.hit = this.time; t.v = b.v; this.fall(t.kind); return; } } } }
+    for (const t of this.things) { if (t.gone || this.net?.ghost > 0) continue; const d = t.s - b.s; if (d < .25 && d > -.55 - b.v * dt) { if (abs(b.u - t.u) < t.w + .04) { if (b.y > t.h * .62) { t.gone = 1; t.over = 1; this.award(180, { barrier: 'Over the barrier', cones: 'Over the cones', rock: 'Over the rock' }[t.kind], 'trick'); } else if (t.kind === 'cones') { t.gone = 1; t.hit = this.time; t.v = b.v; b.v *= .74; this.shake = 1; this.events.push(['cones']); } else { t.gone = 1; t.hit = this.time; t.v = b.v; this.fall(t.kind); return; } } } }
     this.shake = max(this.shake, b.strain * .42);
   }
   traffic(dt) {
+    if (this.net) return this.net.traffic(dt);
     const b = this.b; for (const c of this.cars) {
       if (!c.on && !c.off && b.s > c.from) c.on = true; if (!c.on) continue; const d0 = c.s - b.s, was = c.d ?? d0; let v = c.v, to = c.lane, thing = null, away = 0;
       for (const t of this.things) { const a = (t.s - c.s) * c.dir; if (!t.hit && a > -4.5 && a < 40 && abs(t.u - c.lane) < t.w + 1.02) { thing = t; away = a; } }
@@ -125,6 +126,7 @@ export class Game {
     }
   }
   rival(dt) {
+    if (this.net) return this.net.rivals(dt);
     if (this.opening || this.endless) return; const r = this.r, b = this.b, gap = r.s - b.s; if (r.s > this.path.length - 60) return; const inp = autopilot(r, this, 1); r.landed = max(0, r.landed);
     // he rides his own race, but never quite out of sight
     const done = (b.s - START) / (this.path.finish - START), far = mix(24, mix(-7, 10, sst(1.08, 1.24, this.time / (this.course.par * max(.1, done)))), sst(.60, .90, done)), k = this.crash ? 0 : gap > far ? -clamp((gap - far) / 16, 0, 1) * 3.4 : gap < -14 ? clamp((-gap - 14) / 30, 0, 1) * 2.2 : .25; inp.boost = k; if (r.s > this.path.finish && !this.done) { inp.slide = false; inp.tuck = false; r.cheer = ease(r.cheer, r.s > b.s && !this.done ? 1 : .2, 2, dt); r.v = ease(r.v, 9, .5, dt); }

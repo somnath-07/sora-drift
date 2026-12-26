@@ -33,7 +33,7 @@ export class SkyThings extends Things {
     for (const c of this.cars) for (const o of c.children) { const m = o.material; m.vertexShader = m.vertexShader.replace('p.yz=r*(p.yz-h.xy)+h.xy;n.yz=r*n.yz;', 'float hx=sign(p.x)*.64;vec2 q=vec2(p.x-hx,p.y-h.x);p.z=(p.z-h.y)*.80+h.y;p.x=hx+q.y*.80;p.y=h.x-.03-q.x*.42;n.xy=vec2(n.y,-n.x);'); m.needsUpdate = true; }
     const q = new THREE.PlaneGeometry(1, 1), G = this.lightG = new THREE.InstancedBufferGeometry(); G.index = q.index; G.setAttribute('position', q.attributes.position); this.L = ['aAt', 'aX', 'aY'].map(n => { const b = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); b.setUsage(THREE.DynamicDrawUsage); G.setAttribute(n, b); return b; }); G.instanceCount = 0;
     this.lightM = mat({ vertexShader: LIGHT_V, fragmentShader: LIGHT_F, transparent: true, depthWrite: false, ...LAY, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }); const m = new THREE.Mesh(G, this.lightM); m.frustumCulled = false; m.renderOrder = 56; this.group.add(m);
-    this.mine = new Lights(LIME, false); this.his = new Lights(AMBER, true); this.sparks = new Sparks(stage.lite ? 150 : 300); this.shock = new Shock(); this.group.add(this.mine.group, this.his.group, this.sparks.m, this.shock.m); this.gone = []; this.hot = 0; this.slideT = 0; this.wire(game);
+    this.mine = new Lights(LIME, false); this.his = new Lights(AMBER, true); this.his2 = new Lights(AMBER, true); this.group.add(this.his2.group); this.sparks = new Sparks(stage.lite ? 150 : 300); this.shock = new Shock(); this.group.add(this.mine.group, this.his.group, this.sparks.m, this.shock.m); this.gone = []; this.hot = 0; this.slideT = 0; this.wire(game);
   }
   // what the rules want to see and hear: they only say that something happened
   wire(game) {
@@ -67,9 +67,9 @@ export class SkyThings extends Things {
       // when she has fallen, light falls on her: the walls stand in deep shade
       const lies = g.crash && me.rag?.W.pel.x; this.lit = lies ? (this.lit || 0) + (1 - (this.lit || 0)) * (1 - Math.exp(-3 * dt)) : 0; if (lies) { const w = this.lit; v0.copy(C.position).sub(lies).setY(0).setLength(.55).add(lies); v0.y += .95; U.uGlowAt.value.lerp(v0, w); U.uGlow.value.lerp(v1.set(1.85, 1.95, 1.6), w); }
       if (b.slide > .4 && !b.air && b.v > 8) { this.slideT += dt * 70 * b.slide; while (this.slideT > 1) { this.slideT--; const r = Math.random; this.sparks.add(p.x + (r() - .5) * .5, p.y, p.z + (r() - .5) * .5, me.fw.x * b.v * .7 + (r() - .5) * 5, .6 + r() * 2.4, me.fw.z * b.v * .7 + (r() - .5) * 5, HOT, .010 + r() * .010, .3 + r() * .4); } } } else U.uGlow.value.set(0, 0, 0);
-    const his = foe?.group.visible && !g.endless && !g.opening; this.his.group.visible = !!his; if (his && W) this.his.update(dt, g.r, foe, W.plane(g.r.s, g.r.u, new THREE.Vector4()), 0, C.position); else this.his.clear();
+    const pack = stage.pack(); [this.his, this.his2].forEach((L, i) => { const q = pack[i], on = q?.rider.group.visible && !g.endless && !g.opening && !q.fallen; L.group.visible = !!on; if (on && W) L.update(dt, q.b, q.rider, W.plane(q.b.s, q.b.u, new THREE.Vector4()), q.hot || 0, C.position); else L.clear(); });
     this.sparks.step(dt); this.shock.step(dt); meter(); glow(stage.mode() === 'ride' && !g.crash ? .8 + this.hot : 0, g.b.v);
   }
-  shift(d) { this.mine.shift(d); this.his.shift(d); this.sparks.shift(d); this.shock.m.position.add(d); this.game.cars.forEach((c, i) => { if (c.wreck?.p) this.cars[i].position.add(d); }); }
-  dispose() { U.uGlow.value.set(0, 0, 0); glow(0, 0); super.dispose(); this.mine.dispose(); this.his.dispose(); this.sparks.dispose(); this.shock.dispose(); this.lightG.dispose(); this.lightM.dispose(); }
+  shift(d) { this.mine.shift(d); this.his.shift(d); this.his2.shift(d); this.sparks.shift(d); this.shock.m.position.add(d); this.game.cars.forEach((c, i) => { if (c.wreck?.p) this.cars[i].position.add(d); }); }
+  dispose() { U.uGlow.value.set(0, 0, 0); glow(0, 0); super.dispose(); this.mine.dispose(); this.his.dispose(); this.his2.dispose(); this.sparks.dispose(); this.shock.dispose(); this.lightG.dispose(); this.lightM.dispose(); }
 }

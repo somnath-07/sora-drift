@@ -85,6 +85,7 @@ export class SkyGame extends Game {
   }
   // a car that has just gone round something stays where it is until she is past: nothing crosses over right in front of her
   traffic(dt) {
+    if (this.net) return super.traffic(dt);
     for (const c of this.cars) { const d = c.s - this.b.s; if (c.held && (!c.on || d < -5 || d > 170)) { if (c.on) c.lane = c.held; c.held = 0; } if (c.on && !c.held && d > 0 && d < (c.dir < 0 ? 135 : 48) && abs(c.u - c.lane) > .3) { c.held = c.lane; c.lane = c.u; } } super.traffic(dt);
   }
   // she is down again: a ring of light clears the road round her
