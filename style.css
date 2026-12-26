@@ -118,7 +118,7 @@ h1{font-size:min(14.5vh,17vw)}.say{max-width:13em}}
 
 /* who made it: small, in the empty corner of the sky, only on the first screen */
 #by{position:absolute;top:max(22px,3.2vh,calc(env(safe-area-inset-top,0px) + 8px));right:max(24px,4vw,env(safe-area-inset-right,0px));margin:0;text-align:right;font-size:15px;line-height:1.35;font-weight:800;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill}
-#by a{color:inherit;text-decoration:none;display:inline-block;padding:4px 0}#by a:hover{text-decoration:underline;text-underline-offset:3px}#by .kofi{display:block;font-size:13px;font-weight:700;color:#fffdf6e0}
+#by a{color:inherit;text-decoration:none;display:inline-block;padding:4px 0}#by a:hover{text-decoration:underline;text-underline-offset:3px}#by .kofi{position:relative;display:flex;align-items:center;gap:5px;width:fit-content;margin:5px 0 0 auto;padding:3px 9px 3px 11px;border-radius:99px;font-size:13px;line-height:1.4;font-weight:800;white-space:nowrap;color:var(--ink);background:var(--sun);-webkit-text-stroke:0;box-shadow:0 0 0 2px var(--ink)}#by .kofi:hover{text-decoration:none;background:#fff}#by .kofi svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#by .kofi::after{content:"";position:absolute;inset:-5px -8px -10px}
 a:focus-visible{outline:3px solid var(--paper);outline-offset:3px;border-radius:6px}
 /* after a ride */
 .jar span{text-wrap:balance}.jar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:22px}.sheet .jar{font-size:clamp(16px,2.2vh,20px)}
@@ -137,6 +137,8 @@ a:focus-visible{outline:3px solid var(--paper);outline-offset:3px;border-radius:
 @media (max-width:620px){#ctl>div{padding:16px 14px}#ctlrows li{gap:10px}.key{padding:0 9px}.caps{gap:6px}}
 @media (pointer:coarse){.setkeys{display:none!important}
 /* a finger has the sound and the way to steer in that corner: the name goes under them */
-#by{top:max(72px,calc(env(safe-area-inset-top,0px) + 60px));right:max(20px,env(safe-area-inset-right,0px));font-size:13px}#by a{padding:6px 0}#by .kofi{font-size:12.5px}}
-@media (pointer:coarse) and (orientation:portrait){#by{top:max(124px,calc(env(safe-area-inset-top,0px) + 112px));line-height:1.3}#by a:first-of-type{display:block;padding:2px 0 4px}}
+#by{top:max(72px,calc(env(safe-area-inset-top,0px) + 60px));right:max(20px,env(safe-area-inset-right,0px));font-size:13px}#by a{padding:6px 0}#by .kofi{font-size:12px;margin-top:3px;padding:3px 8px 3px 10px}}
+@media (pointer:coarse) and (orientation:portrait){#by{top:max(124px,calc(env(safe-area-inset-top,0px) + 112px));line-height:1.3}#by a:first-of-type{display:block;padding:0 0 2px}}
+@media (pointer:coarse) and (orientation:portrait){#by .kofi{font-size:11px;gap:3px;padding:2px 6px;margin-top:2px}#by .kofi svg{width:12px;height:12px}}
+@media (pointer:coarse) and (orientation:portrait) and (min-width:350px){#by{font-size:14px}}@media (pointer:coarse) and (orientation:portrait) and (max-width:349px){#by .kofi{font-size:10px;padding:2px 5px 2px 6px}}
 @media (max-height:480px){.jar{margin-top:10px;gap:6px 12px}.sheet .jar{font-size:14px}.coffee{font-size:15px}}
