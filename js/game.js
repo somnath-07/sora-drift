@@ -1,6 +1,6 @@
 // The ride: how a board rolls, slides, jumps and leaves the road, what is on the road, and where the camera flies.
 import { THREE, sin, cos, abs, sign, min, max, clamp, mix, sst, ease, exp, sqrt, atan2, wob, rng, D2R, PI, hypot, floor } from './common.js';
-import { RHW, START, GATE, hard } from './path.js';
+import { RHW, START, GATE, PACE, hard } from './path.js';
 const G = 9.81;
 // what drives here: half its length, and how high it is where she might fly over
 export const KINDS = [{ n: 'truck', half: 1.70, top: 1.80 }, { n: 'hatch', half: 1.88, top: 1.40 }, { n: 'coupe', half: 2.02, top: 1.44 }, { n: 'taxi', half: 2.17, top: 1.60 }, { n: 'wagon', half: 2.15, top: 1.36 }, { n: 'camper', half: 2.05, top: 2.40 }];
@@ -8,16 +8,20 @@ export const AIR = { T: 1.10, H: 1.30 };                 // a jump: seconds from
 const FALL = .20, WARN = .30;                            // metres past the white line that end a ride, and before it where the board starts to shiver
 const CHAIN = 4.5, TAP = .24, METRE = 5, PRIZE = 1000;   // METRE, PRIZE: points for a metre and for a gate on the road without an end
 
+// how hard she pushes, over one push: hardest while the foot sweeps along the road. the mean is one
+const thrust = p => .55 + 1.35 * exp(-(((p - .17) / .16) ** 2)) + .09;
 // ---------- one rider on the road. the player and the rival obey the same numbers
 export class Board {
   constructor(path) { this.path = path; this.reset(START, 0); }
-  reset(s, u) { Object.assign(this, { s, u, v: 5, vu: 0, lean: 0, slip: 0, tuck: 0, slide: 0, side: 1, held: 0, thrown: -9, down: 0, flick: 0, time: 0, y: 0, vy: 0, air: null, load: 0, landed: 0, push: .01, cheer: 0, gaze: 0, need: 0, acc: 0, airs: 0, shove: 0, shoveK: 0 }); }
+  reset(s, u) { Object.assign(this, { s, u, v: 5, vu: 0, lean: 0, slip: 0, tuck: 0, slide: 0, side: 1, held: 0, thrown: -9, down: 0, flick: 0, time: 0, y: 0, vy: 0, air: null, load: 0, landed: 0, push: .01, due: 0, eager: false, rest: 0, top: 0, cheer: 0, gaze: 0, need: 0, acc: 0, airs: 0, shove: 0, shoveK: 0 }); }
   // how close the wheels are to letting go, 0 to 1. it is the only warning a rider gets
   get strain() { const v = this.v; let k = 0; for (const a of [0, .3, .6]) k = max(k, abs(this.path.curve(this.s + v * a))); const x = v * v * k; return mix(.6 * sst(7.6, 11, x), sst(4.4, 7.8, x), this.tuck) * (1 - this.slide) * (this.air ? 0 : 1); }
   step(dt, inp, free = false) {
     const P = this.path, k = P.curve(this.s), v = this.v, need = v * v * k, ev = []; this.time += dt; this.need = need; const p = P.at(this.s, this._p || (this._p = {}));
-    // pushing off, until she has some speed
-    if (this.push > 0 && !this.air && !this.load) { if (v < 10.5 && !inp.slide && !this.air || this.push % 1 > .08 && v < 13) this.push += dt * 1.25; else this.push = 0; }
+    // pushing: whenever she is asked for speed again, after a pause, a slide or a knock, the right foot goes down and kicks, once at high speed, twice or more from slow. then she folds up
+    this.rest = inp.tuck ? 0 : this.rest + dt; this.top = max(this.top, v); if (inp.tuck && !this.eager && this.idle || inp.tuck && v < this.top - 3.5) this.due = v > 25 ? 1 : 2; if (!inp.tuck) this.due = 0; if (inp.tuck || this.rest > .22) this.idle = !inp.tuck; this.eager = inp.tuck; if (this.slide > .3) { this.idle = true; this.eager = false; }
+    if (this.due) this.top = v; const calm = !this.air && !this.load && !inp.slide && this.slide < .12 && this.landed < .35;
+    if (!calm) this.push = 0; else if (this.push > 0) { const was = floor(this.push); this.push += dt * PACE; if (floor(this.push) > was) { if (this.due) this.due--; if (!this.due && !(v < (inp.tuck ? 16.5 : 10.5)) || abs(need) > 7.5) this.push = 0; } } else if ((this.due || v < 10.5) && abs(need) < 6) this.push = .001;
     // jump: bend the knees, pop, flip, catch, land
     if (inp.jump && !this.air && !this.load) { this.load = .001; this.kind = inp.tuck ? 'big' : 'flip'; this.dir = inp.steer > .3 ? 1 : inp.steer < -.3 ? -1 : (this.airs++ % 2 ? 1 : -1); }
     if (this.load) { this.load = min(1, this.load + dt / .13); if (this.load >= 1) { this.load = 0; this.air = { t: 0, kind: this.kind, dir: this.dir, u: this.u }; ev.push(['pop']); } }
@@ -37,7 +41,7 @@ export class Board {
     if (up) a = need * .62 + steer * 2.6 - this.vu * .25;
     if (this.shoveK > 0) { a += this.shove * this.shoveK * 6; this.shoveK = max(0, this.shoveK - dt * 1.6); }
     this.acc = a; this.vu += (a - need) * dt; this.u += this.vu * dt;
-    const pull = G * p.g * 2.95, kick = this.push > 0 ? (inp.tuck ? 3.6 : 2.4) : this.tuck * 1.3 * (1 - sst(24, 31, v)), drag = up ? 0 : mix(.0068, .0028, this.tuck) * v * v, scrub = d * (1.2 + .30 * v) * (.18 + .82 * sst(.12, .62, j));   // a tap to turn in costs next to nothing, a long slide slows her down
+    const pull = G * p.g * 2.95, kick = this.push > 0 ? (inp.tuck ? 3.7 : v < 13 ? 2.4 : 0) * thrust(this.push % 1) : this.tuck * 1.3 * (1 - sst(24, 31, v)), drag = up ? 0 : mix(.0068, .0028, this.tuck) * v * v, scrub = d * (1.2 + .30 * v) * (.18 + .82 * sst(.12, .62, j));   // a tap to turn in costs next to nothing, a long slide slows her down
     this.v = max(3, v + (up ? pull * .5 : pull + kick - drag - scrub - (abs(a) > 5 ? .5 : 0)) * dt + (inp.boost || 0) * dt);
     this.s += this.v * cos(atan2(this.vu, this.v)) * dt / max(.6, 1 - k * this.u);
     this.lean = ease(this.lean, clamp(atan2(a, G) * (1 - sst(0, .85, d)), -.55, .55) * (up ? .25 : 1), 7.5, dt); this.slip = atan2(this.vu, this.v); this.gaze = ease(this.gaze, clamp((P.at(this.s + 22).h - p.h) * .55 - this.slip, -.45, .45), 3.2, dt);
@@ -60,7 +64,7 @@ export function autopilot(b, game, skill = 1) {
 
 const TRICKS = { flip: ['Kickflip', 'Varial flip'], big: ['Big kickflip', 'Big varial'] };
 // camera angles: metres behind her, metres up, degrees swung round her, degrees of tilt, width of view, degrees she is looked past (up: sky, down: road)
-const SHOTS = { chase: [2.75, .84, 0, 0, 62, 2.5], low: [2.20, .34, 13, 8, 76, -1.5], crane: [4.1, 2.75, 15, 16, 62, 8.5], quarter: [2.45, .72, 34, 9, 68, 3], wheel: [1.95, .22, -9, -11, 82, -4], front: [3.1, 1.15, 152, 6, 46, 1], bay: [4.7, 3.9, 24, 19, 64, 3], title: [2.65, .62, 21, 11, 60, 2] }, REEL = ['chase', 'low', 'crane', 'quarter', 'wheel', 'chase', 'crane', 'low', 'quarter'];
+const SHOTS = { chase: [2.75, .84, 0, 0, 62, 2.5], low: [2.20, .34, 13, 8, 76, -1.5], crane: [4.1, 2.75, 15, 16, 62, 8.5], quarter: [2.45, .72, 34, 9, 68, 3], wheel: [1.95, .22, -9, -11, 82, -4], front: [3.1, 1.15, 152, 6, 46, 1], push: [1.78, .42, -9, 14, 71, 3.5], bay: [4.7, 3.9, 24, 19, 64, 3], title: [2.65, .62, 21, 11, 60, 2] }, REEL = ['chase', 'low', 'crane', 'quarter', 'wheel', 'chase', 'crane', 'low', 'quarter'];
 export class Game {
   constructor(path, course) { this.path = path; this.endless = !!path.endless; this.course = course; this.b = new Board(path); this.r = new Board(path); this.cam = {}; this.reset(); }
   reset() {
@@ -180,13 +184,15 @@ export class Game {
       if (this.done && portrait) { T[0] = 4.3; T[1] = 1.35; }
       if (!this.done) {
         T[0] += .20 * fast - .50 * b.tuck - .15 * sl; T[1] = mix(T[1], .46, max(b.tuck * .7, sl * .75)); T[2] = mix(T[2], -30 * sd * slim, sl); T[3] = mix(T[3], 0, abs(lean) * .7) - 15 * lean * (1 - sl * .5) - 11 * sl * sd - 55 * k * (.4 + fast) * 1.1; T[4] += 7 * fast + 7 * b.tuck + 7 * sl; T[5] += -1.5 * sl;
-        T[1] = mix(T[1], .50, c.arc * .8); T[2] += 20 * c.arc * dir * slim * (1 - q); T[3] += 9 * c.arc * dir; T[4] += 5 * c.arc; T[0] -= .15 * c.arc; if (!this.opening) this.clear(T, sl, c.arc, 1.08, 1.42, dt); else c.step = 0; }
+        T[1] = mix(T[1], .50, c.arc * .8); T[2] += 20 * c.arc * dir * slim * (1 - q); T[3] += 9 * c.arc * dir; T[4] += 5 * c.arc; T[0] -= .15 * c.arc; if (!this.opening) this.clear(T, sl, c.arc, 1.08, 1.42, dt); else c.step = 0;
+        // while she pushes off: low and close behind her left heel, tipped over, she to the right of the middle under a great deal of sky, and the road running away on the left. with something in the way it keeps the higher view
+        c.kick = ease(c.kick || 0, b.push > 0 && !b.air && !this.opening && !still ? 1 - .8 * c.busy : 0, b.push > 0 ? 2.4 : 1.5, dt); const w = c.kick * (1 - sl) * (1 - c.arc), Z = SHOTS.push; c.aside = 0; if (w > .001) { T[0] = mix(T[0], Z[0] + (portrait ? .35 : 0), w); T[1] = mix(T[1], Z[1], w); T[2] = mix(T[2], Z[2] * slim, w); T[3] = mix(T[3], Z[3] - 15 * lean, w); T[4] = mix(T[4], Z[4], w); c.aside = .10 * slim * w; T[5] = mix(T[5], Z[5], w); c.step = ease(c.step, -.30 * slim, 3 * w, dt); } }
       const R = this.done ? .9 : 1.7 + 1.6 * max(sl, b.tuck, c.arc), [g0, g1, g2, g3, g4, g5] = T; c.back = ease(c.back, g0, R, dt); c.up = ease(c.up, g1, R, dt); c.orb = ease(c.orb || 0, g2 * m, R * .9, dt); c.roll = ease(c.roll, g3 * D2R * m, 2.9, dt); c.fov = ease(c.fov, still ? mix(57, 67, fast) : g4 + (portrait ? 3 : 0), 1.8, dt); c.tilt = ease(c.tilt || 0, g5, R, dt);
       c.lean = ease(c.lean || 0, near && !b.air ? c.side * .82 * (1 - clamp(abs(c.orb) / 40)) : 0, 3, dt); c.u = ease(c.u, b.u * .92 + b.vu * .10 - k * 14 * .35, 7.5, dt);
       const o = c.orb * D2R, w = this.done ? 9 : RHW + .55, cs = b.s - c.back * cos(o); let cu = clamp(c.u + c.lean + (this.done ? 0 : c.step || 0) * (1 - abs(c.lean)) - sin(o) * c.back, -w, w), shy = 0;
       // it never flies through a car: well before one comes past, it moves over to her side of it
       for (const q of this.cars) if (q.on) { const d = q.s - cs, rel = abs(b.v - (q.now ?? q.v) * q.dir), near = sst(q.half + 3 + rel * .55, q.half + 1 + rel * .14, abs(d)), gap = 1.62, to = b.u >= q.u ? max(cu, q.u + gap) : min(cu, q.u - gap); if (near * abs(to - cu) > abs(shy)) shy = near * (to - cu); } c.shy = ease(c.shy || 0, shy, 11, dt); cu += c.shy; const p = P.place(cs, cu, 0), a = P.at(b.s), f = P.at(b.s + 7 + v * .35); let cy = p.y + c.up + .012 * wob(t * 2.2, 1) + .05 * wob(t * .7, 8) * m * fast + sh * .030 * wob(t * 43, 2); cy = max(cy, p.y + .22);
-      C.position.set(p.x + sh * .024 * wob(t * 39, 3), cy, p.z + sh * .024 * wob(t * 37, 4)); let dh = f.h - a.h; c.look = ease(c.look, dh * .52, 3.4, dt); const x = P.place(b.s, b.u, 0), dx = x.x - C.position.x, dz = x.z - C.position.z, toHer = atan2(dx, -dz), far = Math.hypot(dx, dz); let d = toHer - (a.h + c.look); d = atan2(sin(d), cos(d)); const hold = mix(.72, .60, sst(.1, .6, abs(d))), yaw = a.h + c.look + d * (this.done ? .98 : hold), pitch = atan2(x.y + .86 + (b.y || 0) * .62 - cy, far) + c.tilt * D2R - a.g * .10 + sh * .006 * wob(t * 33, 5); c.h = yaw;
+      C.position.set(p.x + sh * .024 * wob(t * 39, 3), cy, p.z + sh * .024 * wob(t * 37, 4)); let dh = f.h - a.h; c.look = ease(c.look, dh * .52, 3.4, dt); const x = P.place(b.s, b.u, 0), dx = x.x - C.position.x, dz = x.z - C.position.z, toHer = atan2(dx, -dz), far = Math.hypot(dx, dz); let d = toHer - (a.h + c.look); d = atan2(sin(d), cos(d)); const hold = mix(.72, .60, sst(.1, .6, abs(d))), yaw = a.h + c.look + d * (this.done ? .98 : hold) - (this.done || b.air ? 0 : c.beside = ease(c.beside || 0, c.aside || 0, 3, dt)), pitch = atan2(x.y + .86 + (b.y || 0) * .62 - cy, far) + c.tilt * D2R - a.g * .10 + sh * .006 * wob(t * 33, 5); c.h = yaw;
       C.up.set(0, 1, 0); c.l = C.position.clone().add(new V(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)).multiplyScalar(6)); C.lookAt(c.l); C.rotateZ(c.roll + sh * .008 * wob(t * 29, 6)); c.crash = null;
     }
     C.fov = c.fov; C.updateProjectionMatrix(); C.updateMatrixWorld();

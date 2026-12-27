@@ -2,7 +2,7 @@
 import { NAMES, KINDS, WHO, SKINS, EYES, STYLES, HAIRS, STREAKS, CLOTHS, BOTTOMS, SHOES, SOCKS, CUFFS, WHEELS, GLOWS, TOPS, PRINTS, LEGS, FEET, HATS, EXTRAS, DECKS, LOOKS, printed, twoTone, dice, paintDeck } from './wardrobe.js';
 
 const TABS = [['look', 'Hair & face'], ['top', 'Top'], ['leg', 'Bottoms'], ['feet', 'Shoes'], ['hat', 'Extras'], ['board', 'Board']];
-const SECOND = { varsity: 'Lower half', bomber: 'Lining', shirt: 'Under it', crop: 'Sleeves' };
+const SECOND = { varsity: 'Lower half', bomber: 'Lining', shirt: 'Under it', crop: 'Sleeves', breeze: 'Lining' };
 // every tab: rows of [title, what it changes, choices, kind, when it is shown]
 const ROWS = {
   look: w => [['Hairstyle', 'style', STYLES[w], 'words'], ['Hair colour', 'hair', HAIRS, 'dots'], ['Streaks', 'streak', STREAKS, 'dots'], ['Eyes', 'iris', EYES, 'dots'], ['Skin', 'skin', SKINS, 'dots']],

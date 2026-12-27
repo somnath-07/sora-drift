@@ -2,6 +2,7 @@
 import { sin, cos, abs, sign, clamp, mix, sst, max, min, floor, rng } from './common.js';
 // what the plough has pushed aside: a soft wall of snow along both edges, higher here and lower there
 export const HEAP = (s, u) => { const t = (Math.abs(u) - 4.22) / 2.08, h = .30 + .13 * Math.sin(s * .21 + u) + .09 * Math.sin(s * .57 + 2 * u) + .05 * Math.sin(s * 1.7 + u * 5); return t <= 0 || t >= 1 ? -.03 : h * Math.sin(Math.PI * Math.pow(t, .72)) - .03; };
+export const PACE = .78;   // pushes in a second
 export const RHW = 3.9;               // half the width of the road, to the outside of the white line
 export const START = 14;
 const LEAD = 60, TAIL = 420;          // road behind the start and beyond the finish, so neither end is ever seen

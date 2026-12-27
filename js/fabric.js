@@ -10,7 +10,7 @@ const F = (a, k) => Float32Array.from(a, x => x * k), sqrt = Math.sqrt, tanh = M
 export class Fabric {
   // sim: what the garment's file says about its net. o.grip: how much tighter than usual it is held (worn under something else)
   constructor(sim, o = {}) {
-    const n = this.n = sim.d.length, grip = o.grip || 1, r = this.r = F(sim.p, 1e-4), d = this.d = F(sim.d, 1e-4 / grip), w = this.w = new Float32Array(n * 4); this.b = Uint8Array.from(sim.b); this.k = F(sim.k, 1e-4); this.t = Uint16Array.from(sim.t); this.loose = sim.loose || 0; this.open = !!sim.free; this.skirt = !!o.skirt; this.over_ = !!o.over; this.snug = o.snug || 1;
+    const n = this.n = sim.d.length, grip = o.grip || 1, r = this.r = F(sim.p, 1e-4), d = this.d = F(sim.d, 1e-4 / grip), w = this.w = new Float32Array(n * 4); this.b = Uint8Array.from(sim.b); this.k = F(sim.k, 1e-4); this.t = Uint16Array.from(sim.t); this.loose = sim.loose || 0; this.open = !!sim.free; this.skirt = !!o.skirt; this.over_ = !!o.over; this.snug = o.snug || 1; this.fly = o.fly || 0;
     for (let i = 0; i < n * 4; i += 4) { const s = sim.w[i] + sim.w[i + 1] + sim.w[i + 2] + sim.w[i + 3] || 1; for (let c = 0; c < 4; c++) w[i + c] = sim.w[i + c] / s; }
     // how it faces, before anybody moves. a cord faces away from the body
     const N0 = this.N0 = new Float32Array(n * 3); this.normals(r, N0); for (let i = 0; i < n; i++) { const j = i * 3; if (abs(N0[j]) + abs(N0[j + 1]) + abs(N0[j + 2]) < .5) { const l = Math.hypot(r[j], r[j + 2]) || 1; N0[j] = r[j] / l; N0[j + 1] = 0; N0[j + 2] = r[j + 2] / l; } }
@@ -20,6 +20,8 @@ export class Fabric {
     for (let i = 0; i < m; i++) { const a = L[i * 3], b = L[i * 3 + 1], p = heft(a), q = heft(b), s = p + q || 1; this.la[i] = a; this.lb[i] = b; this.lk[i] = L[i * 3 + 2]; this.wa[i] = p / s; this.wb[i] = q / s; this.l0[i] = Math.hypot(r[a * 3] - r[b * 3], r[a * 3 + 1] - r[b * 3 + 1], r[a * 3 + 2] - r[b * 3 + 2]); }
     this.pa = Int32Array.from(this.la, a => a * 3); this.pb = Int32Array.from(this.lb, b => b * 3); const rest = f => Float64Array.from(this.l0, (l, i) => (l * f[this.lk[i]]) ** 2); this.most = rest([1.015, 1.05, 1e6]); this.least = rest([.90, .82, .93]);
     this.tie = new Float32Array(n); this.flag = new Float32Array(n); this.in_ = new Float32Array(n); for (let i = 0; i < n; i++) { const cord = i >= n - this.loose; this.tie[i] = d[i] < .0025 ? 1e9 : cord ? .6 / Math.pow(d[i], 1.35) : (this.skirt ? 5.5 : 8.5) / Math.pow(d[i], 1.35); this.flag[i] = cord ? 1 : this.open ? sst(.05, .17, d[i]) : 0; this.in_[i] = max(0, this.k[i] - (o.gap ?? .007)); }
+    // a short wide jacket: the air she rides into gets in under the hem, fills it, and lifts the back of it. how much of that each spot feels
+    if (this.fly) { this.bag = new Float32Array(n); this.arch = new Float32Array(n); for (let i = 0; i < n; i++) if (d[i] > .004) { const e = sst(.03, .15, d[i]), z = N0[i * 3 + 2]; this.bag[i] = e; this.arch[i] = e * sst(-.1, .7, z); } }
     this.x = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.T = new Float32Array(n * 3); this.T0 = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.G = new Float32Array(n * 3); this.X0 = new Float32Array(n * 3); this.M = new Float32Array(n * 3).fill(0); this.sq = new Float32Array(n); this.fresh = true;
     this.pix = new Float32Array(n * 8); const t = this.tex = new THREE.DataTexture(this.pix, n, 2, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   }
@@ -35,7 +37,7 @@ export class Fabric {
   // e: po where the hips are, air (unit) and blow (m/s) the wind she feels, acc how her hips are thrown about, ph the clock of the gusts, side, caps what is in the way, floor
   step(dt, e, B) {
     const { n, m, r, d, T, T0, N, G, x, v, X0, tie, flag, la, lb, l0, lk, wa, wb, sq, in_, over_, pa, pb, most, least } = this; T0.set(T); this.pose(B, e.po); if (this.fresh) { x.set(T); T0.set(T); v.fill(0); this.fresh = false; this.normals(x, this.M); }
-    const steps = clamp(Math.ceil(dt * e.rate), 1, 12), h = dt / steps, { air, side, acc } = e, U = e.blow, q = 46 * this.snug * (1 - exp(-U * U / 190)), Qf = (this.skirt ? 21 : 30) * (1 - exp(-U * U / 150)), M = this.M, loose0 = n - this.loose, ax = -acc.x * .85, ay = -acc.y * .85, az = -acc.z * .85, inv = 1 / max(dt, 1e-4), calmR = 1.1 + U * .16, ih = 1 / h, { x: wx, y: wy, z: wz } = air, sx = side.x, sz = side.z, aim = this.aim ||= new Float64Array(n * 3), calm = this.calm ||= new Float64Array(n), pull = this.pull_ ||= new Float64Array(n), root = this.root ||= Float64Array.from(tie, sqrt), n3 = n * 3, skirt = this.skirt, slack = skirt ? .01 : over_ ? .002 : .05;
+    const steps = clamp(Math.ceil(dt * e.rate), 1, 12), h = dt / steps, { air, side, acc } = e, U = e.blow, q = 46 * this.snug * (1 - exp(-U * U / 190)), Qf = (this.skirt ? 21 : 30) * (1 - exp(-U * U / 150)), M = this.M, loose0 = n - this.loose, ax = -acc.x * .85, ay = -acc.y * .85, az = -acc.z * .85, inv = 1 / max(dt, 1e-4), calmR = 1.1 + U * .16, ih = 1 / h, { x: wx, y: wy, z: wz } = air, sx = side.x, sz = side.z, aim = this.aim ||= new Float64Array(n * 3), calm = this.calm ||= new Float64Array(n), pull = this.pull_ ||= new Float64Array(n), root = this.root ||= Float64Array.from(tie, sqrt), n3 = n * 3, skirt = this.skirt, fly = this.fly, bag = this.bag, arch = this.arch, fill = fly * 30 * (1 - exp(-U * U / 120)) * (1 + .55 * (e.kick || 0)), slack = skirt ? .01 : over_ ? .002 : .05;
     for (let i = 0; i < n; i++) { const K = tie[i], a = K * h * h; pull[i] = a / (1 + a); calm[i] = exp(-(calmR * (.55 + .45 * flag[i]) + .42 * root[i]) * h); }
     for (let s = 1; s <= steps; s++) {
       const f = s / steps, ph = e.ph - (1 - f) * dt * e.beat; X0.set(x); for (let j = 0; j < n3; j++) aim[j] = T0[j] + (T[j] - T0[j]) * f;
@@ -46,8 +48,9 @@ export class Fabric {
         const w1 = sine(ph - down * 8 + over * 3 + Y * 4), w2 = sine(ph * 1.9 - down * 13 - over * 5 + Y * 7 + 1.7), gust = .76 * w1 + .24 * w2;
         // cloth over a body: what presses from outside against what stands inside. cp runs from +1 where the wind hits to -1 at the flanks and -.4 behind
         const cp = c > 0 ? 2 * c * c - 1 : -1 + .58 * c * c, p = q * ((-.18 - cp) * (1 + .38 * gust) + .16 * gust) * (1 - fl), g = c * (Qf * 1.25 * (1 + .30 * gust)) * fl + Qf * .34 * gust * fl * (1 - abs(c));
+        const bg = fly ? bag[i] * fill * (1 + .42 * w1 + .20 * w2) : 0, up = fly ? arch[i] * fill * (.44 + .30 * w2) + bag[i] * fill * .10 : 0;
         const dr = (q * .055 + Qf * .34 * fl) * (1 + .25 * w1), damp = calm[i], bx = (T[j] - T0[j]) * inv, by = (T[j + 1] - T0[j + 1]) * inv, bz = (T[j + 2] - T0[j + 2]) * inv;
-        let vx = v[j] + (nx * (p - g) + wx * dr + G[j] + ax) * h, vy = v[j + 1] + (ny * (p - g) + wy * dr + G[j + 1] + ay) * h, vz = v[j + 2] + (nz * (p - g) + wz * dr + G[j + 2] + az) * h; vx = bx + (vx - bx) * damp; vy = by + (vy - by) * damp; vz = bz + (vz - bz) * damp;
+        let vx = v[j] + (nx * (p - g) + wx * dr + G[j] + ax + nx * bg) * h, vy = v[j + 1] + (ny * (p - g) + wy * dr + G[j + 1] + ay + ny * bg + up) * h, vz = v[j + 2] + (nz * (p - g) + wz * dr + G[j + 2] + az + nz * bg) * h; vx = bx + (vx - bx) * damp; vy = by + (vy - by) * damp; vz = bz + (vz - bz) * damp;
         const u = pull[i]; let px = X + vx * h, py = Y + vy * h, pz = Z + vz * h; x[j] = px + (tx - px) * u; x[j + 1] = py + (ty - py) * u; x[j + 2] = pz + (tz - pz) * u;
       }
       if (s === steps) sq.fill(0);

@@ -142,3 +142,6 @@ a:focus-visible{outline:3px solid var(--paper);outline-offset:3px;border-radius:
 @media (pointer:coarse) and (orientation:portrait){#by .kofi{font-size:11px;gap:3px;padding:2px 6px;margin-top:2px}#by .kofi svg{width:12px;height:12px}}
 @media (pointer:coarse) and (orientation:portrait) and (min-width:350px){#by{font-size:14px}}@media (pointer:coarse) and (orientation:portrait) and (max-width:349px){#by .kofi{font-size:10px;padding:2px 5px 2px 6px}}
 @media (max-height:480px){.jar{margin-top:10px;gap:6px 12px}.sheet .jar{font-size:14px}.coffee{font-size:15px}}
+/* four skaters: side by side, or two and two where it is narrow */
+#shop .who{grid-template-columns:repeat(4,1fr)}#shop .seg.who button{flex-flow:column;align-items:center;gap:4px;padding:8px 4px}
+@media (max-width:600px) and (orientation:portrait){#shop .who{grid-template-columns:1fr 1fr}#shop .seg.who button{flex-flow:row;align-items:baseline;gap:7px;min-height:44px}#shop .seg.who span{font-size:13px}}
