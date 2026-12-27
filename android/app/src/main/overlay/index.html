@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sora Drift</title>
+<meta name="description" content="An anime skateboarding game in your browser. Three skaters to dress, six roads to ride: carve, slide and kickflip under a painted sky, or fly above the clouds on a board that glows. Race a rival or ride until you fall.">
+<meta property="og:type" content="website"><meta property="og:title" content="Sora Drift"><meta property="og:description" content="An anime skateboarding game in your browser. Three skaters to dress, six roads to ride: carve, slide and kickflip under a painted sky, or fly above the clouds on a board that glows. Race a rival or ride until you fall."><meta property="og:url" content="https://somnath-07.github.io/sora-drift/"><meta property="og:image" content="https://somnath-07.github.io/sora-drift/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A skater with blue hair doing a kickflip above a wet road that mirrors the clouds"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1467cf"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="power.css">
+<link rel="stylesheet" href="friends.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="home.css"></head>
+<body class="title">
+<canvas id="c"></canvas>
+<div id="el" class="rim"></div><div id="er" class="rim"></div>
+
+<div id="clock" class="hud"><b id="time">0:00.0</b><span id="gap"></span></div>
+<svg id="map" class="hud" viewBox="0 0 120 188" aria-hidden="true"><polyline class="o"/><polyline class="i"/><circle id="mf" r="4.5"/><circle id="mr" r="9"/><circle id="mr2" r="9" style="display:none"/><circle id="me" r="5"/></svg>
+<div id="run" class="hud"><div><b id="sc">0</b><i id="sm"></i></div><span id="sd">0 m</span><span id="sb"></span></div>
+<div id="speed" class="hud"><b id="kmh">0</b><span>km/h</span></div>
+<div id="points" class="hud"><i id="mult"></i><b id="pts">0</b></div>
+<div id="pop" class="hud off"><b></b><span></span></div>
+<div id="tip" class="hud off"><span data-keys="l r"></span> steer <span data-keys="t"></span> speed up <span data-keys="s"></span> slide in corners <span data-keys="j"></span> jump<span class="sky">, hold to fly <span data-keys="e"></span> surge</span></div>
+<button id="pz" class="hud" type="button" aria-label="Pause"></button>
+
+<main id="title">
+<div id="landing">
+<div id="mark" aria-label="Sora Drift">Sora<span>Drift</span><i lang="ja">空ドリフト</i>
+<svg viewBox="0 0 300 28"><path fill="#ff7145" d="M1 24 Q104 -4 298 2L197 10 230 11 80 22 103 17Z"/></svg></div>
+<nav><button id="ride"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></svg>Ride now</button><button id="routes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 16 2 22 5V20L16 17 8 21 2 18V3ZM8 5V21M16 2V17"/></svg>Choose course</button><button id="shopb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z"/></svg>Skater &amp; board</button><button id="mates"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m1 3q5 0 5 6M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>Ride with friends</button></nav>
+<div id="tools"><button id="snd">Sound on</button><button id="quality">Settings</button></div>
+<button id="now" aria-label="Choose course and mode"><span id="current"></span><b id="currentName"></b></button>
+</div>
+<div id="picker" hidden>
+<div class="pickTop"><button id="returnHome">←　Back</button><strong>Choose course</strong></div>
+<div id="roads" role="group" aria-label="Courses"></div>
+<div class="pickBottom"><div id="modes" role="group" aria-label="Mode"><button data-m="race"><b id="mrace">Race Ren</b></button><button data-m="endless"><b>Endless</b></button></div><button id="applyRoute">Select course　✓</button></div>
+</div></main>
+<section id="shop" aria-label="Skater and board"></section>
+<section id="lobby" class="off" aria-label="Ride with friends"></section>
+<div id="tags" aria-hidden="true"></div><p id="net" class="hud"></p>
+
+<div id="crash" class="sheet off"><b id="cw"></b><p id="cy"></p><p id="cs" class="dim"></p><div id="cr" class="sums"><div><b id="rp"></b><span id="rpn"></span></div><div><b id="rd"></b><span>ridden</span></div><div><b id="rt"></b><span id="rtn"></span></div><div><b id="rb"></b><span id="rbn"></span></div></div><div class="row"><button id="retry" class="main" type="button">Ride again</button><button class="menu plain" type="button">Menu</button></div><p class="jar"><span>Loved the ride? Keep its creator rolling.</span><a class="coffee" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a></p></div>
+<div id="end" class="sheet off"><b id="ew"></b><div class="sums"><div><b id="et"></b><span id="etn"></span></div><div><b id="ep"></b><span id="epn"></span></div><div><b id="en"></b><span id="enn"></span></div></div><div class="row"><button id="again" class="main" type="button">Ride again</button><button class="menu plain" type="button">Menu</button></div><p class="jar"><span>Loved the ride? Keep its creator rolling.</span><a class="coffee" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a></p></div>
+<div id="place" class="sheet off"><b id="ew2"></b><ol id="pl"></ol><p id="pw"></p><div class="row"><button id="p2" class="main" type="button">Race again</button><button id="p3" class="plain" type="button">Lobby</button></div><p class="jar"><span>Loved the ride? Keep its creator rolling.</span><a class="coffee" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a></p></div>
+<div id="hold" class="off"><b>Paused</b><div class="row"><button id="go" class="main" type="button">Keep riding</button><button id="over" class="plain" type="button">Start again</button><button class="setkeys plain" type="button">Controls</button><button class="menu plain" type="button">Menu</button></div><p class="keys"><span data-keys="p"></span> pause <span data-keys="a"></span> start again <span data-keys="q"></span> menu <span data-keys="m"></span> sound</p><p class="made">Skaters made with MakeHuman, vehicles from Mint (mint.gg), all released as CC0. 3D drawing by three.js (MIT)</p></div>
+
+<div id="ctl" class="off" role="dialog" aria-modal="true" aria-labelledby="ctlh"><div><h2 id="ctlh">Controls</h2><p>Click a key, then press the one you want instead.</p><ul id="ctlrows"></ul><p id="ctlsay" role="status"></p><div class="foot"><button id="ctldone" class="main" type="button">Done</button><button id="ctlreset" class="plain" type="button">Reset to default</button></div></div></div>
+<p id="say" role="status"></p>
+<div id="load"><p lang="ja">空ドリフト</p><div><i id="bar"></i></div><span id="loadt">Mixing the paint</span></div>
+<section hidden id="mobilePanel" role="dialog" aria-modal="true" aria-label="Game options">
+<div id="mobileCard"><button id="cancelPanel" aria-label="Close">×</button>
+<div id="graphics"><h2>Ride settings</h2>
+<div id="settingsTabs"><button id="viewVideo">Graphics</button><button id="viewAudio">Audio</button></div>
+<div id="videoPage"><div id="extraControls"><button class="setkeys">Controls</button></div>
+<div id="presets"><button id="smooth">Smooth</button><button id="auto">Auto</button><button id="pc">PC quality</button></div>
+<p id="presetHint">Choose a preset to reload the game.</p>
+<label class="switch"><input type="checkbox" id="fpsToggle"> Show FPS and frame time</label>
+<p id="by">Created by <a href="https://x.com/SomnathMhnta" target="_blank" rel="noopener">@SomnathMhnta</a><a class="kofi" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener">Buy me a coffee<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg></a></p></div>
+<div id="audioPage" hidden>
+<div class="row"><button id="sunsetTrack">Sunset</button><button id="classicTrack">Original</button></div>
+<label class="slider">Music<input type="range" min="0" max="100" step="1" id="musicMix"><output id="musicValue"></output></label>
+<label class="slider">Effects<input type="range" min="0" max="100" step="1" id="fxMix"><output id="fxValue"></output></label>
+<label class="slider">Road<input type="range" min="0" max="100" step="1" id="roadMix"><output id="roadValue"></output></label>
+<label class="slider">Scenery<input type="range" min="0" max="100" step="1" id="worldMix"><output id="worldValue"></output></label>
+<p id="audioNote">Road controls wheels and puddles. Scenery controls water, trees, cars and horns.</p>
+</div></div>
+<div id="playTogether"><h2>Ride with friends</h2>
+<p>Online only. Direct connections can reveal your IP address to other riders.</p>
+<button id="makeRoom">Create room</button><hr>
+<form id="joinRoom"><input id="inviteCode" maxlength="240" aria-label="Invite link or room code" placeholder="Invite link or 8-character code" autocomplete="off" spellcheck="false">
+<p id="badCode" hidden>Check the invite link or code.</p><p></p><button>Join room</button></form></div>
+<div id="exitGame"><h2>Close Sora Drift?</h2><p>Your settings and records stay on this device.</p><button id="exitButton">Close game</button></div>
+</div></section>
+<div hidden id="fpsMeter" aria-hidden="true"></div>
+<button hidden id="rescue" type="button">Restart in Auto</button>
+<script type="module">
+const retry = document.getElementById('rescue');
+retry.onclick = () => { try { localStorage.removeItem('sora-graphics'); } finally { location.reload(); } };
+window.driftBack = () => location.assign('driftapp://exit');
+const timeout = setTimeout(() => { retry.hidden = false; }, 45000);
+window.driftLoaded = () => { clearTimeout(timeout); retry.hidden = true; console.info('DriftReady'); };
+import('./js/main.js').catch(e => {
+  console.error(e);
+  document.getElementById('loadt').textContent = 'Could not start. Check WebGL 2 support and update Android System WebView.';
+  retry.hidden = false;
+});
+</script>
+</body></html>

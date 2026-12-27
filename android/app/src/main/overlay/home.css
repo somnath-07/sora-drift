@@ -1,0 +1,48 @@
+body #title{padding:0;--warm:#fff6df;--night:#15263a;--accent:#ffda64;color:var(--warm);font-family:"M PLUS Rounded 1c",sans-serif;--edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+#title [hidden]{display:none!important}
+#landing,#picker{position:absolute;inset:0}
+#landing{background:linear-gradient(90deg,#101d34db,#12203a85 29%,transparent 58%),linear-gradient(0deg,#0b182772,transparent 28%)}
+#mark{position:absolute;top:7vh;left:var(--edge);font:normal min(8.4vw,17vh)/.84 "Dela Gothic One";letter-spacing:-.08em;transform:rotate(-7deg) skew(-14deg);filter:drop-shadow(.035em .055em #152239);-webkit-text-stroke:.09em #152239;paint-order:stroke fill}
+#mark span{display:block;color:var(--accent);margin-left:.36em;paint-order:stroke fill}
+#mark i{position:absolute;left:101%;bottom:.2em;writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.05em;font:normal .22em/1.45 "Dela Gothic One";padding:.4em 0;background:#ea522f;color:#fff6df;-webkit-text-stroke:0;transform:rotate(9deg);border:2px solid #ffefd7}
+#mark svg{width:112%;position:absolute;top:100%;left:0;stroke:none}
+#landing nav{position:absolute;bottom:5vh;left:var(--edge);display:grid;width:min(32vw,64vh);gap:.25vh}
+#landing nav button{padding:0 0 0 1.5vw;display:flex;align-items:center;text-align:left;gap:1.5vw;height:11.9vh;min-height:39px;font-weight:800;font-size:min(2.27vw,4.75vh);text-shadow:0 2px 4px #06131f;white-space:nowrap}
+#landing nav svg{width:1.18em;height:1.18em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #13233088)}
+#landing nav #ride{font:normal min(2.6vw,5.4vh) "Dela Gothic One";letter-spacing:-.03em;word-spacing:.15em;text-shadow:none;color:#15263a;background:var(--accent);clip-path:polygon(3% 4%,100% 0,94% 95%,0 100%);margin-bottom:1.5vh;padding-left:1.7vw;height:13.4vh}
+#landing #ride svg{fill:currentColor;width:.87em;filter:none}
+#landing #ride:after{content:'';transform:skew(-24deg);width:.17em;height:1em;margin-left:auto;margin-right:14%;background:currentColor;box-shadow:.3em 0,.6em 0}
+#landing #tools{position:absolute;top:4vh;right:4vw;display:flex;gap:.5vw}
+#title #tools button,#title #now,#title #returnHome{position:static!important;margin:0!important;padding:0 1.6vw;background:#101e32bc;color:var(--warm);border-radius:7px;font-size:max(13px,1.6vw);min-height:max(44px,9vh);height:auto;box-shadow:none;border:0}
+#title #now{position:absolute!important;right:4vw;bottom:6vh;text-align:left;display:grid;gap:.2vh;padding:1.1vh 2vw;border-left:.45vw solid var(--accent);border-radius:0 6px 6px 0}
+#current{font-size:1.37vw;color:var(--accent);white-space:pre}
+#currentName{font:normal 2.1vw "Dela Gothic One";word-spacing:.1em}
+#title button:active{opacity:.78}
+#picker{display:grid;grid-template-rows:auto 1fr auto;gap:3vh;padding:4vh var(--edge);background:#102036e8;backdrop-filter:blur(9px)}
+.pickTop,.pickBottom{display:flex;align-items:center;justify-content:space-between}
+.pickTop strong{font:normal 2.15vw "Dela Gothic One";word-spacing:.14em}
+#title #returnHome{padding:0;background:none}
+#title #roads{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2.6vh 1.6vw;max-width:none;width:auto;min-height:0}
+#title #roads button{position:relative;display:block;min-height:0;min-width:0;padding:0;border:none;box-shadow:none;background:var(--night);border-radius:9px;overflow:hidden;text-align:left;transform:none;color:#fff}
+#title #roads img,#title #roads button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#title #roads button:before{content:'';background:linear-gradient(transparent 20%,#07142df2);z-index:1}
+#title #roads b,#title #roads span{display:block;position:absolute;left:1.3vw;bottom:5.2vh;z-index:2;font:normal 2vw "Dela Gothic One";word-spacing:.1em;letter-spacing:0;text-shadow:0 1px 4px #0a1626}
+#title #roads span{bottom:1.5vh;font:700 1.23vw "M PLUS Rounded 1c";word-spacing:0}
+#title #roads button[aria-pressed=true]{outline:.36vw solid var(--accent)}
+#title #roads button[aria-pressed=true]:after{content:'✓';position:absolute;top:0;right:0;width:3.5vw;height:3.5vw;display:grid;place-items:center;color:var(--night);background:var(--accent);border-radius:0 0 0 7px;font:bold 2vw sans-serif;z-index:3}
+#title #modes{margin:0;padding:0;display:flex;border:0;box-shadow:none;border-radius:7px;background:#ffffff19;width:auto}
+#title #modes button,#applyRoute{min-height:max(44px,11vh);padding:0 3vw;display:grid;place-items:center;font-size:1.95vw;border-radius:7px}
+#title #modes b{font:inherit}
+#title #modes button[aria-pressed=true]{background:var(--warm);color:var(--night)}
+#applyRoute{background:var(--accent);color:var(--night);font:normal 1.9vw "Dela Gothic One";word-spacing:.14em}
+#mobileCard #by{position:static;margin-top:10px;color:var(--ink);text-align:left;text-shadow:none;font-size:12px}
+#extraControls{display:flex;gap:8px;margin:8px 0}
+@media(max-height:332px){#landing nav{bottom:2vh}#mark{top:4vh;font-size:15vh}#picker{padding-block:2vh}}
+#landing nav button:not(#ride){font-family:"M PLUS Rounded 1c",sans-serif;color:var(--warm);background:none;border:0;border-radius:0}
+#landing nav button:not(#ride):is(:hover,:focus-visible){color:var(--accent)}
+#mark{font-size:min(7.6vw,15.3vh);top:6vh}
+#landing nav{bottom:6vh}
+#title #roads span{font-size:max(11px,1.23vw)}
+#title #roads b{bottom:max(18px,5.2vh)}
+@media(max-height:332px){#mark{font-size:13.7vh}#landing nav{bottom:3vh}}
+#mobileCard #by{-webkit-text-stroke:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap}#mobileCard #by .kofi{margin-left:auto}

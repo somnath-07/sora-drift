@@ -1,0 +1,35 @@
+@font-face{font-family:'Dela Gothic One';src:url(fonts/DelaGothicOne-Regular.ttf)}
+@font-face{font-family:'M PLUS Rounded 1c';font-weight:500;src:url(fonts/MPLUSRounded1c-Medium.ttf)}
+@font-face{font-family:'M PLUS Rounded 1c';font-weight:700;src:url(fonts/MPLUSRounded1c-Bold.ttf)}
+@font-face{font-family:'M PLUS Rounded 1c';font-weight:800;src:url(fonts/MPLUSRounded1c-ExtraBold.ttf)}
+#mobilePanel{position:fixed;inset:0;z-index:100;background:#0b194fa6;place-items:center;display:grid;padding:14px}
+#mobilePanel[hidden],#mobilePanel [hidden],#rescue[hidden]{display:none}
+#mobileCard{width:min(440px,92vw);max-height:90vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--paper);color:var(--ink);border-radius:22px;text-align:left;padding:18px 24px;box-shadow:0 6px 0 var(--ink)}
+#mobileCard h2{font:22px "Dela Gothic One",sans-serif;letter-spacing:-.6px;line-height:1.15;margin-bottom:8px}
+#mobileCard p{font-size:14px;margin:6px 0 10px}
+#mobileCard button,#rescue{border-radius:24px;padding:9px 18px;color:var(--ink);background:var(--sun);min-height:42px;box-shadow:0 3px 0 var(--ink);font-size:15px}
+#mobileCard button.secondary{background:#ddeaff}
+#mobileCard button+button{margin-left:8px}
+#mobileCard input{width:100%;display:block;border:2px solid #95b1da;color:var(--ink);background:white;border-radius:12px;padding:10px;font:inherit;font-size:16px;user-select:text;touch-action:auto}
+#mobileCard hr{border:none;border-top:1px solid #b4c5de;margin:16px 0 12px}
+#mobileCard #cancelPanel{float:right;background:none;box-shadow:none;font-size:22px;margin:-8px -10px 0 0;padding:0 10px}
+#mobileCard #badCode{color:#a12c0f}
+#rescue{position:fixed;z-index:120;bottom:8vh;left:50%;transform:translateX(-50%)}
+@media(max-height:390px){#mobileCard{padding:12px 18px}#mobileCard h2{font-size:19px}#mobileCard p{font-size:13px}}
+#title #quality{position:absolute;background:var(--ink);color:white;border-radius:22px;right:max(20px,env(safe-area-inset-right,0px));top:max(20px,calc(env(safe-area-inset-top,0px) + 8px));min-height:44px;margin:0 254px 0 0;padding:0 12px;font-size:13px}
+@media(max-width:790px){#title #quality{margin:0;top:max(80px,calc(env(safe-area-inset-top,0px) + 68px));right:max(196px,calc(env(safe-area-inset-right,0px) + 176px))}}
+@media(max-width:690px){#title #by{top:68px;font-size:11px;line-height:1.1}#title #quality{right:max(168px,calc(env(safe-area-inset-right,0px) + 148px));min-height:38px;top:72px}#title h1{font-size:36px}#title .say{display:none}}
+@media(orientation:portrait){#title #quality{margin:0;right:max(20px,env(safe-area-inset-right,0px));top:122px}#title #by{top:174px}}
+
+#settingsTabs,#presets{display:flex;gap:8px;margin:10px 0 14px}
+#mobileCard #graphics button{flex:1;white-space:nowrap;font-size:14px;padding:7px 6px;min-height:38px;margin:0;background:#e0e9fa}
+#mobileCard #settingsTabs button[aria-pressed=true]{background:var(--ink);color:white}
+#mobileCard #presets button[aria-pressed=true]{background:var(--sun)}
+#mobileCard .slider{display:grid;grid-template-columns:60px 1fr 48px;align-items:center;gap:10px;min-height:36px;font-size:14px}
+#mobileCard .slider input{padding:0;min-width:0;height:32px;accent-color:#1763ce;touch-action:none}
+#mobileCard output{text-align:right;font-variant-numeric:tabular-nums}
+#mobileCard .switch{display:flex;gap:10px;align-items:center;min-height:42px;font-size:15px}
+#mobileCard .switch input{width:22px;height:22px;accent-color:#1763ce}
+#fpsMeter{position:fixed;z-index:8;pointer-events:none;top:max(6px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#08183ccc;color:#fffdf6;border-radius:10px;padding:4px 9px;font:600 12px monospace;white-space:nowrap}
+#fpsMeter[hidden],#mobilePanel:not([hidden]) ~ #fpsMeter{display:none}
+@media(max-height:350px){#mobileCard #audioNote{display:none}.slider{min-height:32px!important}#settingsTabs{margin:5px 0 8px}}
