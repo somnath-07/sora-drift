@@ -55,16 +55,3 @@
 #modes button{min-height:36px;font-size:13px;padding:0 15px}#roads{--h:clamp(84px,38vh,160px);gap:6px;margin:8px 0}#roads button{border-radius:12px}#roads i{font-size:12px;bottom:10px}#roads div{left:12px;bottom:10px;gap:2px}#roads b{font-size:20px}#roads span,#roads em{font-size:12px}#title .row{gap:6px}#title .row button{min-height:46px;border-radius:13px;padding:0 6px}#ride{font-size:18px}#title .row button:not(#ride){font-size:13px;gap:6px}#title .row svg{width:17px;height:17px}#by{gap:4px}#by p{font-size:12px}#by .kofi{min-height:36px;font-size:13px;padding:0 13px 0 10px}}
 @media (max-height:330px) and (min-aspect-ratio:11/10){#title header,#roads span{display:none!important}}
 @media (prefers-reduced-motion:reduce){#roads button,#roads div{transition:none;animation:none!important}}
-
-/* ---------- the map: a dark pane with the road ahead, the whole road as a rail, and below it the order with friends */
-:root{--mw:calc(var(--map)*.98)}
-#map{top:var(--top);right:var(--right);width:var(--mw);height:auto}#mapc{position:relative;inset:auto;display:block;width:100%;height:var(--map);border-radius:calc(var(--map)*.1);background:radial-gradient(120% 90% at 42% 75%,#22377ad9,#0d1845d9);box-shadow:inset 0 0 0 1px #ffffff2e,0 6px 22px #0a143a4d}
-#ranks{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}#ranks{width:max(100%,150px);margin-left:min(0px,calc(100% - 150px))}#ranks:empty{display:none}#ranks li{display:flex;align-items:center;gap:7px;height:var(--rk);padding:0 9px;border-radius:9px;background:#0d1845cc;font-size:13px;font-weight:700;line-height:1;white-space:nowrap}#ranks li.me{box-shadow:inset 0 0 0 1.5px var(--c)}#ranks li.off{opacity:.55}#ranks b{font:400 14px/1 "Dela Gothic One",sans-serif;-webkit-text-stroke:0;color:var(--paper)}#ranks u{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}#ranks span{-webkit-text-stroke:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;min-width:0}#ranks i{margin-left:auto;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;opacity:.9}
-body{--rk:26px;--rs:0px}body[data-ranks="1"]{--rs:35px}body[data-ranks="2"]{--rs:64px}body[data-ranks="3"]{--rs:93px}
-#pz{right:calc(var(--right) + var(--mw) + 10px)}
-@media (min-height:481px) and (pointer:fine){:root{--map:clamp(150px,25vh,250px)}}
-@media (pointer:coarse){:root{--map:clamp(112px,17vh,160px)}body{--rk:22px}body[data-ranks="1"]{--rs:31px}body[data-ranks="2"]{--rs:56px}body[data-ranks="3"]{--rs:81px}#ranks li{font-size:12px;padding:0 7px;gap:5px}#ranks b{font-size:12px}#ranks i{font-size:11px}#points{top:calc(var(--top) + var(--map) + var(--rs) + 12px)}}
-@media (pointer:coarse) and (max-height:480px){:root{--map:104px}body{--rk:18px}body[data-ranks="1"]{--rs:25px}body[data-ranks="2"]{--rs:45px}body[data-ranks="3"]{--rs:66px}#ranks{margin-top:4px}}
-@media (pointer:coarse) and (max-height:345px){:root{--map:84px}}
-@media (max-aspect-ratio:11/10){#pop{top:calc(var(--top) + var(--map) + var(--rs) + 60px)}}
-.endless #pz{right:calc(var(--right) - 8px)}

@@ -11,8 +11,7 @@ import { fence } from './roadside.js';
 import { Room, isCode, SEATS } from './net.js';
 import { stage } from './stage.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
-export const INK = ['#ffc531', '#ff6b4a', '#3fd8ff'];
-const STATE = 1, CARS = 2, RATE = 1 / 30, CARRATE = 1 / 12, GRID = [0, -1.9, 1.9], WAIT = 3800, OLD = 1300, FULL = 44;
+const STATE = 1, CARS = 2, RATE = 1 / 30, CARRATE = 1 / 12, GRID = [0, -1.9, 1.9], INK = ['#ffc531', '#ff6b4a', '#3fd8ff'], WAIT = 3800, OLD = 1300, FULL = 44;
 const place = n => ['1st', '2nd', '3rd'][n], fix = x => Number.isFinite(x) ? x : 0, clock = t => { t = Math.round(t * 100) / 100; const m = t / 60 | 0, s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -38,7 +37,7 @@ class Mate {
     if (this.fallen && !was) this.falls = true; if (!this.fallen && was) this.rises = true;
   }
   get fresh() { return performance.now() - this.at < OLD; }
-  get name() { return this.tag.firstChild.textContent; } get s() { return this.b.s + this.es; } get u() { return this.b.u + this.eu; }
+  get s() { return this.b.s + this.es; } get u() { return this.b.u + this.eu; }
   // one step of time: the last word is ridden on, and what was guessed wrong is made good little by little
   step(dt, now, P) {
     if (this.fresh && !this.fallen && this.inp) { this.inp.steer *= exp(-dt / .22); this.b.step(dt, this.inp); if (this.b.s > P.length - 30) this.b.s = P.length - 30; }
@@ -176,7 +175,7 @@ export class Friends {
     if (all && this.mine) this.over = true; const host = this.room?.host && !this.orphan, alone = !this.mates.size; $('p2').hidden = !host || alone; $('p3').textContent = host ? 'Lobby' : this.orphan || alone ? 'Menu' : 'Leave'; $('pw').textContent = this.orphan ? 'The host has left' : alone ? 'Everybody else has left' : !all ? 'Others are still riding' : host ? '' : 'The host starts the next race';
   }
   hud() {
-    const g = this.game, L = this.standing(), n = L.findIndex(p => p.me), o = L[n ? n - 1 : 1]; if (!o) return 'Everybody else has left'; return place(n) + ' of ' + L.length;
+    const g = this.game, L = this.standing(), n = L.findIndex(p => p.me), o = L[n ? n - 1 : 1]; if (!o) return 'Everybody else has left'; const d = abs(o.s - g.b.s); return place(n) + ' of ' + L.length + (o.t ? '' : d < 1.5 ? '  ·  side by side' : '  ·  ' + o.name + ' ' + Math.round(d) + ' m ' + (n ? 'ahead' : 'behind'));
   }
   // names over their heads
   tags(C, show) {
