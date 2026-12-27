@@ -3,9 +3,10 @@ import { kit } from './audio.js';
 import { clamp } from './common.js';
 let hum = null;
 export function chime(n, x = 0) {
-  const K = kit(); if (!K) return; const { A, out, hit, puff, env } = K, t = A.currentTime;
+  const K = kit(); if (!K) return; const { A, out, hit, puff, env, shot } = K, t = A.currentTime;
   const rise = (type, a, b, p, d, at = t, cut = 3000) => { const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = type; f.type = 'lowpass'; f.frequency.setValueAtTime(cut * .3, at); f.frequency.exponentialRampToValueAtTime(cut, at + d * .7); o.frequency.setValueAtTime(a, at); o.frequency.exponentialRampToValueAtTime(b, at + d); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(p, at + d * .55); g.gain.exponentialRampToValueAtTime(.0001, at + d * 1.4); o.connect(f); f.connect(g); g.connect(out); o.start(at); o.stop(at + d * 1.5); };
   void env;
+  const real = { surge: [['gust', .7, { rate: 1.3 }]], leap: [['gust', .9], ['cloth', .5]], touch: [['land', .9, { rate: .8 }], ['stone', .6, { nth: 2, rate: .8 }]], wall: [['metal', .5, { rate: 1.2 }]], smash: [['stone', .9, { nth: 2 }], ['metal', .6]], ring: [['whoosh', .5]] }[n]; for (const s of real || []) shot(...s);
   if (n === 'cell') { const s = [0, 2, 4, 7, 9, 12, 14, 16][x % 8], f = 880 * 2 ** (s / 12); hit('triangle', f, f, .11, .22); hit('sine', f * 2, f * 2, .05, .30, out, t + .03); }
   else if (n === 'ring') { [0, 7, 12, 19].forEach((s, i) => hit('triangle', 587 * 2 ** (s / 12), 587 * 2 ** (s / 12), .13, .5, out, t + i * .05)); puff(3200, .8, .12, .5); }
   else if (n === 'ready') [0, 5, 9, 12].forEach((s, i) => { const f = 523 * 2 ** (s / 12); hit('square', f, f, .035, .30, out, t + i * .07); hit('sine', f * 2, f * 2, .10, .5, out, t + i * .07); });

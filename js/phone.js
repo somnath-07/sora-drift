@@ -26,7 +26,7 @@ export class Phone {
     $('c').after(zone); document.body.append(box); this.drift = $('drift'); this.gas = $('gas');
     // how it is ridden: shown once, before the first ride
     const how = this.how = make('section', 'off', '<div><h2>How to ride</h2><ul><li class="tilt"><i></i><b>Tilt</b><span>your phone to steer</span></li><li class="push"><i></i><b>Hold right</b><span>to speed up</span></li><li class="up"><i></i><b>Swipe up</b><span>to jump</span></li><li class="slide"><i></i><b>Hold left</b><span>to drift round bends</span></li></ul><button class="main" type="button">Got it</button></div>'); how.id = 'how'; how.setAttribute('aria-label', 'How to ride'); document.body.append(how);
-    this.knobs = [document.querySelector('#title .row'), document.querySelector('#hold .row')].filter(Boolean).map(row => { const b = make('button', 'plain steerb'); b.type = 'button'; b.onclick = () => { this.turn(this.ways === 'tilt' ? 'arrows' : 'tilt'); if (this.ways === 'tilt') this.ask(true); }; row.append(b); return b; });
+    this.knobs = [$('tools'), document.querySelector('#hold .row')].filter(Boolean).map(row => { const b = make('button', 'plain steerb'); b.type = 'button'; b.onclick = () => { this.turn(this.ways === 'tilt' ? 'arrows' : 'tilt'); if (this.ways === 'tilt') this.ask(true); }; row.append(b); return b; });
   }
   turn(w) { this.ways = w; this.o.store.set('steer', w); this.arrow = 0; this.show(); }
   // arrows are there when they are wanted, and when the phone does not say how it is held
