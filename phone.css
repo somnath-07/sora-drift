@@ -15,7 +15,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .ride .hud:not(#pz){pointer-events:none}
 /* numbers: at the two sides, small, out of the way of the road */
 #clock b{font-size:26px}#clock span{font-size:14px}#kmh{font-size:38px}#speed span{font-size:15px}#pts{font-size:24px}#mult{font-size:22px}
-:root{--map:clamp(96px,17vh,150px)}#map{height:var(--map)}#pz{width:48px;height:48px}
+#pz{width:48px;height:48px}
 /* the ring of light: under the left thumb, above the button */
 #power{left:max(18px,env(safe-area-inset-left,0px));right:auto;width:78px;bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px) + 16px);z-index:1}[data-steer=arrows] #power{bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px)*1.82 + 28px)}
 /* how to ride */
@@ -26,7 +26,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #how .up i::after{content:"";position:absolute;right:7px;bottom:4px;width:12px;height:12px;border-radius:50%;background:var(--sun);animation:swipe 1.4s ease-in infinite}
 @keyframes tilt{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}@keyframes press{0%,100%{opacity:.25}50%{opacity:1}}@keyframes swipe{0%{transform:none;opacity:0}25%{opacity:1}80%,100%{transform:translateY(-18px);opacity:0}}
 @media (max-height:480px){#how>div{width:min(680px,100%);padding:14px 18px}#how ul{grid-template-columns:1fr 1fr;margin-bottom:12px}#how h2{font-size:22px;margin-bottom:10px}
-#clock b{font-size:22px}#kmh{font-size:32px}:root{--map:92px}#speed{top:calc(var(--top) + 58px)}#power{width:64px}}
+#clock b{font-size:22px}#kmh{font-size:32px}#speed{top:calc(var(--top) + 58px)}#power{width:64px}}
 @media (prefers-reduced-motion:reduce){#how i,#how i::after{animation:none!important;opacity:1}}
 /* the menu's buttons: all in reach on a small screen, upright or on its side */
 
@@ -36,6 +36,6 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 @media (max-height:520px) and (max-width:700px) and (orientation:landscape){#shop .who button{flex-flow:column!important;gap:0!important;line-height:1.1}#shop .who button *{font-size:13px}#shop .tabs button{white-space:nowrap;padding:0 4px;font-size:13px}#shop .tabs{overflow-x:auto}}
 /* very low: a phone on its side with all of the browser's bars. the buttons side by side, the map small */
-@media (max-height:345px) and (orientation:landscape){:root{--map:64px}[data-steer=arrows] #thumbs .l{flex-direction:row-reverse;align-items:flex-end}[data-steer=arrows] #power{left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px) + 6px);width:56px}}
+@media (max-height:345px) and (orientation:landscape){[data-steer=arrows] #thumbs .l{flex-direction:row-reverse;align-items:flex-end}[data-steer=arrows] #power{left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + var(--safe) + clamp(84px,24vmin,112px) + 6px);width:56px}}
 /* the smallest phones: sound, steering and the maker's links closer together, clear of the modes */
 

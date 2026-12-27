@@ -20,7 +20,7 @@
 <div id="el" class="rim"></div><div id="er" class="rim"></div>
 
 <div id="clock" class="hud"><b id="time">0:00.0</b><span id="gap"></span></div>
-<svg id="map" class="hud" viewBox="0 0 120 188" aria-hidden="true"><polyline class="o"/><polyline class="i"/><circle id="mf" r="4.5"/><circle id="mr" r="9"/><circle id="mr2" r="9" style="display:none"/><circle id="me" r="5"/></svg>
+<div id="map" class="hud" aria-hidden="true"><canvas id="mapc"></canvas><ol id="ranks"></ol></div>
 <div id="run" class="hud"><div><b id="sc">0</b><i id="sm"></i></div><span id="sd">0 m</span><span id="sb"></span></div>
 <div id="speed" class="hud"><b id="kmh">0</b><span>km/h</span></div>
 <div id="points" class="hud"><i id="mult"></i><b id="pts">0</b></div>
@@ -33,11 +33,10 @@
   <div id="tools"><button class="setkeys" type="button" aria-label="Controls" title="Controls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14h8"/></svg></button><button id="snd" type="button" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.5 9.500z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.300a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
   <section>
     <div id="modes" role="group" aria-label="Choose a mode"><button data-m="race" type="button" id="mrace">Race Ren</button><button data-m="endless" type="button">Endless</button></div>
-    <div id="road"><h2 id="rname"></h2><p><span id="rsay"></span><b id="rbest"></b></p></div>
     <div id="roads" role="group" aria-label="Choose a road"></div>
     <div class="row"><button id="ride" class="main" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Ride</button><button id="mates" class="plain" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.500c.6-3.6 3.2-5.5 6.5-5.500s5.9 1.9 6.5 5.500M16 5.300a3.5 3.5 0 0 1 0 6.400M18 14.500c2 .8 3.2 2.5 3.5 5"/></svg>Ride with friends</button><button id="shopb" class="plain" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.500L3 7l2 4 2-1v10.500h10V10l2 1 2-4-5.5-3.500a3.5 3.5 0 0 1-7 0z"/></svg>Skater &amp; board</button></div>
   </section>
-  <p id="by"><span>Created by <a href="https://x.com/SomnathMhnta" target="_blank" rel="noopener">@SomnathMhnta</a></span><a class="kofi" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener">Buy me a coffee<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg></a></p>
+  <div id="by"><a class="kofi" href="https://ko-fi.com/somnathmahanta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a><p>Created by <a href="https://x.com/SomnathMhnta" target="_blank" rel="noopener">@SomnathMhnta</a></p></div>
 </main>
 <section id="shop" aria-label="Skater and board"></section>
 <section id="lobby" class="off" aria-label="Ride with friends"></section>
