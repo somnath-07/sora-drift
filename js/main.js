@@ -35,7 +35,8 @@ function size() {
   main = lens.target(W, H, phone ? phone.q.ms : 4); lens.size(W, H, w / h); mir = new THREE.WebGLRenderTarget(W * (phone ? phone.q.mir : .66) | 0, H * (phone ? phone.q.mir : .66) | 0, { samples: coarse ? 0 : 4 }); mirror.value = mir.texture; res.value.set(W, H); C.aspect = w / h; C.updateProjectionMatrix(); frameOffset(); if (game && me && !busy) draw();
 }
 // who rides (me), who is raced (foe), and what both of them wear
-let who = WHO.includes(store.get('who')) ? store.get('who') : 'girl'; const crew = {}, other = () => who === 'ren' ? 'girl' : 'ren', wearing = Object.fromEntries(WHO.map(w => [w, sane(w, store.get('look2-' + w))]));
+const kept_ = w => w === 'mika' ? 'mika2' : w;   // her first clothes are not brought back
+let who = WHO.includes(store.get('who')) ? store.get('who') : 'girl'; const crew = {}, other = () => who === 'ren' ? 'girl' : 'ren', wearing = Object.fromEntries(WHO.map(w => [w, sane(w, store.get('look2-' + kept_(w)))]));
 let shop = null, mode = 'load', play = store.get('mode') === 'endless' ? 'endless' : 'race', course = COURSES.find(c => c.id === store.get('course')) || COURSES[0], path, world, game, me, foe, things, specks = new Specks(), skyT, sheetT, busy = false, flash = 0, veil = 0, paused = false, race = null, wild = null;
 const glow = new Glow(), flakes = new Flakes(lite); scene.add(specks.mesh, glow.mesh, flakes.mesh);
 // on the opening and closing pictures she stands beside the words, not behind them
@@ -87,7 +88,7 @@ async function pick(w) { if (!await call(w) || !await call(w === 'ren' ? 'girl' 
 let later = null;   // she came while somebody was riding: she steps in when the menu is back
 function choose(w) { for (const k in crew) crew[k].group.visible = false; who = w; store.set('who', w); me = crew[who]; foe = crew[other()]; me.path = foe.path = path; me.group.visible = true; me.thin(0); me.reset(); foe.reset(); }
 const locker = new Locker($('shop'), { who: () => who, look: w => wearing[w], tick: () => { snd.wake(); snd.play('tick'); }, pick, focus: t => { shop = t; eye.az = null; flipT = 1.6; }, done: () => leave(),
-  save: async (w, o) => { const was = wearing[w], now = wearing[w] = sane(w, o), own = w === 'girl' && !wish && !store.get('look2-girl') && Object.keys(now).every(k => OWN.includes(k) || now[k] === was[k]); if (w === 'girl' && !own) wish = true; const ok = await crew[w].wear(now); if (ok) own ? store.set('own-girl', { ...store.get('own-girl'), ...Object.fromEntries(OWN.filter(k => now[k] !== was[k]).map(k => [k, now[k]])) }) : store.set('look2-' + w, now); else if (ok === false && wearing[w] === now) wearing[w] = { ...crew[w].outfit }; return ok; } });
+  save: async (w, o) => { const was = wearing[w], now = wearing[w] = sane(w, o), own = w === 'girl' && !wish && !store.get('look2-girl') && Object.keys(now).every(k => OWN.includes(k) || now[k] === was[k]); if (w === 'girl' && !own) wish = true; const ok = await crew[w].wear(now); if (ok) own ? store.set('own-girl', { ...store.get('own-girl'), ...Object.fromEntries(OWN.filter(k => now[k] !== was[k]).map(k => [k, now[k]])) }) : store.set('look2-' + kept_(w), now); else if (ok === false && wearing[w] === now) wearing[w] = { ...crew[w].outfit }; return ok; } });
 function enter() { if (busy || mode !== 'title') return; snd.wake(); snd.play('tick'); eye.on = 0; dress('title shop'); locker.open(); }
 function leave() { if (!shop) return; snd.play('tick'); shop = null; dress('title'); if (net.on) { net.show(); net.changed(); return; } cards(); $('ride').focus({ preventScroll: true }); }
 // what each page of the screen looks at: degrees round from behind, degrees up, metres of height and width to show, metres above the board

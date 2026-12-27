@@ -6,8 +6,8 @@ export const sine = x => { x *= TURN; x -= floor(x + .5); if (x > .25) x = .5 - 
 
 // one stretch of time in `steps` parts of h seconds. d: the rider's own numbers. w: the wind and what else pulls. balls: x, y, z, r one after the other; the first one is the head
 export function comb(d, w, balls) {
-  const { N, nl, x, xv, sv, clan, loose, gl, g0, stiff, seg, near, low } = d, { steps, h, far, blow, phase, push0, lean, slow, fx, fy, fz, rise = 0, hold, free, ax, ay, az, sx, sz, lx, ly, lz, dx: sdx, dy: sdy, dz: sdz, sl, wx, wy, wz } = w;
-  const n3 = nl * N * 3, W = d.away ||= new Float64Array(n3), nb = balls.length, mid = (N * .7 | 0) * 3, last = N - 1, rate = 3.0 + .11 * blow, damp = 2.6 + blow * .05, dm = exp(-damp * h) * h, kb = 1 - exp(-16 * h), kf = 1 - exp(-45 * h), kv = 1 - exp(-9 * h), ks = 1 - exp(-16 * h), kc = 1 - exp(-(far ? clan ? 30 : 80 : 26) * h), kg = 1 - exp(-40 * h), ih = 1 / h, isl = 1 / sl, spring = 14400 * hold, hh = h * h;
+  const { N, nl, x, xv, sv, clan, strip, loose, gl, g0, stiff, seg, near, low } = d, { steps, h, far, blow, phase, push0, lean, slow, fx, fy, fz, rise = 0, hold, free, ax, ay, az, sx, sz, lx, ly, lz, dx: sdx, dy: sdy, dz: sdz, sl, wx, wy, wz } = w;
+  const n3 = nl * N * 3, W = d.away ||= new Float64Array(n3), nb = balls.length, mid = (N * .7 | 0) * 3, last = N - 1, rate = 3.0 + .11 * blow, damp = 2.6 + blow * .05, dm = exp(-damp * h) * h, kb = 1 - exp(-16 * h), kf = 1 - exp(-45 * h), kv = 1 - exp(-9 * h), ks = 1 - exp(-16 * h), kc = 1 - exp(-(far ? strip ? 13 : clan ? 30 : 80 : 26) * h), kg = 1 - exp(-40 * h), ih = 1 / h, isl = 1 / sl, spring = 14400 * hold, hh = h * h;
   for (let q = 1; q <= steps; q++) {
     const e_ = q / steps, ph = phase - (1 - e_) * h * steps * rate, ph2 = ph * 1.62 + 2.1, ph3 = ph * 1.21 + 1.1;
     // neighbours
@@ -24,14 +24,14 @@ export function comb(d, w, balls) {
     // locks of their own: the nearer the end, the closer they keep to the one that leads them
     if (clan) for (let s = 0; s < nl; s++) { const l = clan[s]; if (l < 0 || l === s) continue; const a = s * N * 3, b = l * N * 3; for (let k = 4; k < N; k++) { const i = a + k * 3, j = b + k * 3, e = (k - 3) / (last - 3), g = kg * e, m = .82 - .62 * e; x[i] += (x[j] + (gl[i] - gl[j]) * m - x[i]) * g; x[i + 1] += (x[j + 1] + (gl[i + 1] - gl[j + 1]) * m - x[i + 1]) * g; x[i + 2] += (x[j + 2] + (gl[i + 2] - gl[j + 2]) * m - x[i + 2]) * g; } }
     for (let s = 0; s < nl; s++) {
-      const fan = clan && clan[s] >= 0 ? 1 : 0, own = (clan && clan[s] >= 0 ? clan[s] : s) * .618 % 1 - .5, lw = 1 - (far ? .22 : .62) * low[s], push = push0 * (1 + own * .34) * lw, lift = push0 * (.30 + own * .16) * lw * (1 - .75 * free), o = s * N, o3 = o * 3, caught = !loose[s];
+      const fan = clan && clan[s] >= 0 || strip && strip[s] ? 1 : 0, own = (clan && clan[s] >= 0 ? clan[s] : s) * .618 % 1 - .5, lw = 1 - (far ? .22 : .62) * low[s], push = push0 * (1 + own * .34) * lw * (strip && strip[s] ? .80 : 1), lift = push0 * (.30 + own * .16) * lw * (1 - .75 * free), o = s * N, o3 = o * 3, caught = !loose[s];
       for (let k = 0; k < N; k++) {
         const a = o + k, i = a * 3, st = stiff[a], gx = g0[i] + (gl[i] - g0[i]) * e_, gy = g0[i + 1] + (gl[i + 1] - g0[i + 1]) * e_, gz = g0[i + 2] + (gl[i + 2] - g0[i + 2]) * e_;
         if (st >= .999) { x[i] = gx; x[i + 1] = gy; x[i + 2] = gz; xv[i] = xv[i + 1] = xv[i + 2] = 0; continue; }
         const e = k / last, ox = x[i], oy = x[i + 1], oz = x[i + 2], along = ox * ax + oy * ay + oz * az, across = ox * sx + oz * sz, pe = push * e;
         const w1 = sine(ph - along * 7 + across * 3.4 + oy * 3 + own * 1.5), w3 = sine(ph2 - along * 11 - across * 5 + own * 2.6), sw = pe * (.38 * w1 + .10 * w3 + slow) + lean, up = lift + pe * (.21 * sine(ph3 - along * 8 + across * 4 + own) + .06 * w3) - 9.8;
         // the air closes again behind the head and draws the hair together
-        let wake = 0; if (far && along > .05) { const c = (along - .05) * 9; wake = pe * (fan ? .9 : 3.4) * (c < 1 ? c : 1); } const blown = sw - across * wake + fan * own * e * (push * .55 + rise * 34);
+        let wake = 0; if (far && along > .05) { const c = (along - .05) * 9; wake = pe * (fan ? .9 : 3.4) * (c < 1 ? c : 1); } const blown = sw - across * wake + fan * own * e * (push * .55 + rise * 34) + (strip && strip[s] ? e * push * (.62 + .30 * w1) * (1 - rise) : 0);
         let px = ox + (xv[i] + (ax * push + sx * blown + fx) * h) * dm, py = oy + (xv[i + 1] + (ay * .35 * push + up + fy + rise * (7 + 13 * e) * (1 + own * .5)) * h) * dm, pz = oz + (xv[i + 2] + (az * push + sz * blown + fz) * h) * dm;
         const w2 = (st / (1 - st) * spring + 34 * (1 - e)) * hh, g = w2 / (1 + w2); px += (gx - px) * g; py += (gy - py) * g; pz += (gz - pz) * g;
         { const top = x[o3 + 1] + .025 - (.05 + .13 * free) * e + rise * .55 * e; if (py > top) py += (top - py) * ks; }   // however light she is in the air, it streams behind her and never stands on end

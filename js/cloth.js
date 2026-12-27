@@ -115,13 +115,13 @@ void main(){mat4 m=uB[int(aI.x)]*aW.x+uB[int(aI.y)]*aW.y+uB[int(aI.z)]*aW.z+uB[i
 ${END}`;
 // long hair: every point hangs on two neighbouring guide locks, so a sheet of hair moves as a sheet
 export const LOCK_V = /* glsl */`
-precision highp float;precision highp sampler2D;attribute vec3 aK,aE;attribute float aH,aD;varying vec2 vD;uniform sampler2D uKnots;uniform vec3 uHead,uHc;uniform vec4 uTail;uniform float uHat;varying float vGap;${HEADV}
+precision highp float;precision highp sampler2D;attribute vec3 aK,aE;attribute float aH,aD;varying vec4 vD;uniform sampler2D uKnots;uniform vec3 uHead,uHc;uniform vec4 uTail;uniform float uHat;varying float vGap;${HEADV}
 void knot(float a,float g,inout vec4 r0,inout vec4 r1,inout vec4 r2,inout vec4 tg){int c=int(floor(a+.5)),k0=int(a+.001)/KN*KN;float f=a-float(c)+.5;vec3 wt=vec3(.5*(1.-f)*(1.-f),.5+f*(1.-f),.5*f*f)*g;
  for(int i=0;i<3;i++){int k=clamp(c+i-1,k0,k0+KN-1);r0+=wt[i]*texelFetch(uKnots,ivec2(0,k),0);r1+=wt[i]*texelFetch(uKnots,ivec2(1,k),0);r2+=wt[i]*texelFetch(uKnots,ivec2(2,k),0);tg+=wt[i]*texelFetch(uKnots,ivec2(3,k),0);}}
 void main(){vec4 r0=vec4(0.),r1=r0,r2=r0,tg=r0,s0=r0,s1=r0,s2=r0,th=r0;knot(aK.x,1.,r0,r1,r2,tg);knot(aK.y,1.,s0,s1,s2,th);bool tail=aK.x>=uTail.x&&aK.x<uTail.y;vec4 p=vec4(uHc+(position-uHc)*mix(1.,aH,tail?0.:uHat),1.);
  // where its two locks have blown apart, hair is not stretched between them like a ribbon: it thins out
- vGap=length(vec3(dot(r0-s0,p),dot(r1-s1,p),dot(r2-s2,p)))*step(.02,aK.z)*step(aK.z,.98);r0=mix(r0,s0,aK.z);r1=mix(r1,s1,aK.z);r2=mix(r2,s2,aK.z);tg=mix(tg,th,aK.z);vGap=max(vGap,tg.w)*(1.-aD);
- vec4 w=vec4(dot(r0,p),dot(r1,p),dot(r2,p),1.);w.xyz=floored(w.xyz);vec3 own=normalize(vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal)));vP=position;if(tail)vP.yz+=uTail.zw;vUv=uv;vE=aE;vD=vec2(aD,smoothstep(uHc.y-.10,uHc.y-.52,position.y));vO=1.;vT=normalize(tg.xyz);
+ vGap=length(vec3(dot(r0-s0,p),dot(r1-s1,p),dot(r2-s2,p)))*step(.02,aK.z)*step(aK.z,.98);r0=mix(r0,s0,aK.z);r1=mix(r1,s1,aK.z);r2=mix(r2,s2,aK.z);tg=mix(tg,th,aK.z);vGap=max(vGap,tg.w)*(1.-abs(aD));
+ vec4 w=vec4(dot(r0,p),dot(r1,p),dot(r2,p),1.);w.xyz=floored(w.xyz);vec3 own=normalize(vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal)));vP=position;if(tail)vP.yz+=uTail.zw;vUv=uv;vE=aE;vD=vec4(max(aD,0.),smoothstep(uHc.y-.10,uHc.y-.52,position.y),step(aD,-.5),-dot(normal,normalize(vec3((position.x-uHc.x)*.55,0.,.12))));vO=1.;vT=normalize(tg.xyz);
  // lit as one head of hair, not as a bundle of cards: the light mostly sees the way the whole sheet faces
  {vec3 q=w.xyz-uHead;own*=dot(own,q)<0.?-1.:1.;q-=vT*dot(q,vT)*.9;
 #ifdef SOLID
@@ -203,7 +203,7 @@ uniform vec4 uStuff,uBits,uInside;uniform float uDenim,uThin,uFoldK;
 #if KIND==2
 uniform vec3 uTint2,uTint3;uniform float uStreak,uLay;
 #ifdef KN
-uniform vec4 uTip,uLock;varying vec2 vD;
+uniform vec4 uTip,uLock;varying vec4 vD;
 #endif
 #endif
 #if KIND==3
@@ -271,7 +271,9 @@ void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec3 n=normalize(
 #endif
  float hs=tuft<0.?tx.r*.92:mix(tx.r,clamp(tuft*1.7-.35,0.,1.),.75),ly=floor(vE.z),rnd=fract(vE.z),deep=mix(1.,mix(.70,1.06,clamp(ly/3.,0.,1.)),uLay);vec3 own=mix(lin(uTint),lin(fract(rnd*3.77)<.45?uTint3:uTint2),step(fract(rnd*7.31),mix(uStreak*(length(uTint2-uTint3)>.02?.62:1.),ly<.5?.92:ly<1.5?.10:.0,uLay*step(length(uTint2-uTint3),.02))*step(.001,uStreak))*smoothstep(.0,.22,vE.x+.10*rnd));float lit=0.;
 #ifdef KN
- own=mix(own,lin(uLock.rgb),uLock.a*vD.x);{float w=fract(rnd*5.3+ly*.37);lit=uTip.a*smoothstep(.38,1.02,vD.y+.50*(w-.52))*mix(.35,1.,step(.40,fract(rnd*9.1)))*(1.-uLock.a*vD.x);}own=mix(own,lin(uTip.rgb),lit*.85);
+ own=mix(own,lin(uLock.rgb),uLock.a*vD.x);{float w=fract(rnd*5.3+ly*.37);lit=uTip.a*smoothstep(.38,1.02,vD.y+.50*(w-.52))*mix(.35,1.,step(.40,fract(rnd*9.1)));
+  // a broad lock is dark on top; one of its edges, its inner side and its point have the light in them, with a clean border as if cut out of paper
+  float e=vE.y*(fract(rnd*13.7)>.5?1.:-1.),q=vE.x+.30*max(e,0.)*step(.25,fract(rnd*3.1))+.20*smoothstep(.1,.6,vD.w)+.26*(w-.5);lit=mix(lit,uTip.a*smoothstep(.93,.93+max(.04,fwidth(q)),q),vD.z);lit*=1.-uLock.a*vD.x;hs=mix(hs,.46,.6*vD.z);}own=mix(own,lin(uTip.rgb),lit*.85);
 #endif
  vec3 b=own*mix(mix(.45,.72,smoothstep(.25,.7,dot(own,vec3(.33)))),mix(1.65,1.30,smoothstep(.25,.7,dot(own,vec3(.33)))),hs)*(.88+.24*rnd)*mix(.72,1.12,smoothstep(0.,.6,vE.x))*deep;d0=dot(n,uSun);sh=sunlit(vW,n,.016);float tl=dot(T,uSun),sn=sqrt(max(0.,1.-tl*tl)),wr=clamp(d0*.62+.38,0.,1.);ao=mix(.62,1.,smoothstep(-.35,.35,dot(n,v)*.6+.2))*mix(1.,deep,.7);
  c=b*(S*sn*wr*mix(.18,1.,sh)*.92+around(n)*ao);vec3 h=normalize(v+uSun);float t1=dot(normalize(T+n*(.08+.16*(hs-.5))),h),t2=dot(normalize(T-n*(.14+.22*(hs-.5))),h),s1=pow(max(0.,1.-t1*t1),90.),s2=pow(max(0.,1.-t2*t2),20.),on=smoothstep(-.15,.5,d0)*mix(.10,1.,sh),par=1.;
@@ -353,13 +355,13 @@ void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec3 n=normalize(
  c+=lamp(vW,n,v)*b;gl_FragColor=vec4(haze(show(c),vW),ga);}`;
 // deck, metal and wheels. vE.x: 0 grip, 1 picture, 2 the plies at the edge, 3 metal, 4 wheel, 5 wheel core
 const BOARD_F = LIT + /* glsl */`
-uniform sampler2D uMap;uniform vec3 uTint,uPly,uPly2,uCore,uRimA,uRimB;uniform float uDeckK;
+uniform sampler2D uMap;uniform vec4 uGrip;uniform vec3 uTint,uPly,uPly2,uCore,uRimA,uRimB;uniform float uDeckK;
 void main(){clipAt(vW);float ga=there(uGone);if(ga<.02)discard;vec3 n=normalize(vN),v=normalize(cameraPosition-vW);
 #if LEAVES
  shaded=dapple(vW);
 #endif
  if(gl_FrontFacing==(uClip.w<1e5))n=-n;float m=floor(vE.x+.5),ro=.5,f0=.04,mt=0.,ao=1.;vec3 b=vec3(.5);
- if(m<.5){vec2 g=vP.xz*900.;float q=h21(floor(g)),k=calm(fwidth(g.x)*.5+fwidth(g.y)*.5);b=vec3(.012+.022*q*k);ro=.55;f0=.03+.10*step(.93,q)*k;vec2 z=vec2(abs(vP.x),abs(abs(vP.z)-.245));float bo=length(vec2(z.x-.0205,z.y-.0265));float s=smoothstep(.0052,.0042,bo);b=mix(b,vec3(.55),s);mt=s;ro=mix(ro,.3,s);b*=1.-.6*smoothstep(.0075,.0055,bo)*(1.-s);}
+ if(m<.5){vec2 g=vP.xz*900.;float q=h21(floor(g)),k=calm(fwidth(g.x)*.5+fwidth(g.y)*.5);b=mix(vec3(.012),lin(uGrip.rgb)*.8,uGrip.a)+.022*q*k;ro=.55;f0=.03+.10*step(.93,q)*k;vec2 z=vec2(abs(vP.x),abs(abs(vP.z)-.245));float bo=length(vec2(z.x-.0205,z.y-.0265));float s=smoothstep(.0052,.0042,bo);b=mix(b,vec3(.55),s);mt=s;ro=mix(ro,.3,s);b*=1.-.6*smoothstep(.0075,.0055,bo)*(1.-s);}
  else if(m<1.5){b=lin(texture2D(uMap,vUv).rgb);ro=.24;f0=.045;}
  else if(m<2.5){float t=vUv.y*7.,k=mod(floor(t),2.);b=lin(mix(uPly2,uPly,step(2.,floor(t))*step(floor(t),2.5)+step(4.,floor(t))*step(floor(t),4.5)))*mix(1.,.82,k);ro=.5;}
  else if(m<3.5){b=vec3(.60,.62,.66);mt=1.;ro=.30;ao=.75;}
