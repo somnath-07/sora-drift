@@ -1,0 +1,32 @@
+# Local Android tooling and build outputs
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.idsig
+*.apks
+.sdk/
+captures/
+
+# Signing and credentials
+.signing/
+*.p12
+*.pass
+*.keystore
+*.jks
+*.pem
+*.key
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Development and tests
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store

@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'in.rushikesh.drift'
+    compileSdk 35
+    buildToolsVersion "35.0.0"
+    buildTypes {
+        debug { applicationIdSuffix ".debug" }
+    }
+    defaultConfig {
+        applicationId 'in.rushikesh.drift'
+        minSdk 26
+        targetSdk 35
+        versionCode 8
+        versionName '1.0.0'
+    }
+}
+
+// Package the existing site together with the files specific to Android.
+// Only game resources are included, never the repository or local build files.
+def webRoot = rootProject.projectDir.parentFile
+def gameAssets = layout.buildDirectory.dir('generated/gameAssets')
+def prepareGameAssets = tasks.register('prepareGameAssets', Sync) {
+    into gameAssets
+    from 'src/main/overlay'
+    from(webRoot) {
+        include 'cars/**', 'fx/**', 'skaters/**', 'tex/**', 'js/*.js'
+        include 'icon.png', 'share.jpg', 'README.md', 'index.html'
+        include 'friends.css', 'phone.css', 'power.css', 'style.css'
+        exclude 'js/track.js' // Music is played by Android's MediaPlayer.
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+android.sourceSets.main.assets.srcDir(gameAssets)
+tasks.named("preBuild").configure { dependsOn prepareGameAssets }
